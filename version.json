@@ -1,7 +1,7 @@
 {
- "version": "0.12.0",
- "nouveautes": "Nouvel onglet « Déclarations » : il montre chaque dossier et chaque fichier déclarés dans cfgeconomycore.xml, et ceux qui manquent.\nAprès chaque correction, l'outil relit cfgeconomycore.xml sur ton serveur et te confirme que ses fichiers y sont bien.",
- "fichier": "OutilSpawnDayZ-0.12.0.exe",
- "sha256": "370417402a289f88e629619cb234d7851b442caf18c729c596ed87fe6d58d8a4",
- "taille": 10483712
+ "version": "0.13.0",
+ "nouveautes": "Les mêmes objets ne reviennent plus à chaque analyse : l'outil se souvient de ce que ton serveur refuse et ne propose plus de le rajouter.\nMénage automatique : après chaque correction, l'outil retire de ses fichiers les doublons, les anciens réglages et les objets refusés.\n« Trop de couleurs » n'ajoute plus de véhicules à chaque passage.",
+ "fichier": "OutilSpawnDayZ-0.13.0.exe",
+ "sha256": "88a03fb78da2dc065139196bb498d4a66702f9ef3d3af42a1c8ae6bcabc173a0",
+ "taille": 10539520
 }
