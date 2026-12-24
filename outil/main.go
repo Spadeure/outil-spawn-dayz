@@ -28,7 +28,7 @@ import (
 	"time"
 )
 
-const version = "0.13.1"
+const version = "0.14.0"
 
 //go:embed ui.html
 var ui []byte
@@ -131,7 +131,7 @@ func (a *App) rescan() error {
 	a.refusals()
 	a.tidyIssue()
 	if had {
-		a.check = s.check()
+		a.inspect()
 	}
 	// le journal a démarré après la dernière modification : le serveur a donc été relancé
 	if a.cfg.Pend && s.rep.Log != "" && !s.rep.LogStale {
@@ -139,6 +139,13 @@ func (a *App) rescan() error {
 		a.saveCfg()
 	}
 	return nil
+}
+
+// inspect lit la carte, puis revoit les objets refusés et le ménage avec ce qu'elle contient.
+func (a *App) inspect() {
+	a.check = a.scan.check()
+	a.refusals()
+	a.tidyIssue()
 }
 
 func (a *App) loadLib() error {
@@ -658,7 +665,7 @@ func (a *App) handle(op string, q req) (any, error) {
 				a.note("Mods non lus pendant la vérification : " + err.Error())
 			}
 		}
-		a.check = a.scan.check()
+		a.inspect()
 		return a.state(), nil
 	case "supprimer":
 		var is *Issue

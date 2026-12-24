@@ -139,6 +139,7 @@ type Shared struct {
 type Scanner struct {
 	av       *avoid
 	noScope  map[string]bool
+	seen     map[string]int  // ce qui est posé sur la carte
 	refused  map[string]bool // objets de mods déjà refusés par le serveur
 	why      map[string]*Cause
 	fs       FS

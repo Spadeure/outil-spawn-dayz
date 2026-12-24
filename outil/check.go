@@ -337,6 +337,7 @@ func (s *Scanner) check() *Check {
 		w = &World{}
 	}
 	c.World = w
+	s.seen = w.n
 	s.shared.bases, s.av = w.bases, nil
 	if s.rep.LogStale {
 		c.Warn = append(c.Warn, "Des fichiers ont changé depuis le dernier démarrage. Redémarre le serveur, sinon les nouveaux réglages ne comptent pas.")

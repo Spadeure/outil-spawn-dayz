@@ -369,6 +369,9 @@ func (s *Scanner) modItems(m *Mod) []ModItem {
 	for _, n := range s.lib.public(m) {
 		k := strings.ToLower(n)
 		it := ModItem{Name: n, Kind: s.lib.kind(n), Decl: s.types[k] != nil, Aside: s.lib.aside(n), Author: s.lib.author[k] != "", Event: ev[k]}
+		if it.Aside == "" {
+			it.Aside = s.placed(n)
+		}
 		if s.refused[k] && it.Aside == "" {
 			it.Aside = "déjà refusé par ton serveur : il est cassé dans le mod, l'ajouter ne servirait à rien"
 		}

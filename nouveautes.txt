@@ -1,1 +1,1 @@
-Correction du message rouge « Cannot read properties of null » qui apparaissait quand il n'y avait plus aucun problème.
+Le bouton « Ménage » met de côté les objets qui ne sont pas du vrai loot (housses de véhicules, coffres de quête, constructions déjà posées) et retire les pièces que DayZ ignore. Les objets cassés dans leur mod sont mieux repérés. Nouveau : l'outil propose de retirer les véhicules qu'une ancienne version avait ajoutés en trop.

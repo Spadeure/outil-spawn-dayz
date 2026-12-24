@@ -76,11 +76,51 @@ func (a *App) refusals() {
 			neu = a.learn(names, i.Mtime) || neu
 		}
 	}
+	kids := map[string]bool{}
+	// un objet fabriqué à partir d'un nom que le serveur dit inconnu sera refusé lui aussi
+	gone := map[string]bool{}
+	if s.seen != nil { // il faut savoir ce qui est vraiment sur la carte pour ne pas condamner un objet qui marche
+		for n := range s.unknown {
+			gone[n] = !s.noScope[n]
+		}
+	}
+	above := func(sec, k string) (l []string) {
+		for _, p := range s.lib.chain(sec, k)[1:] {
+			if gone[p] {
+				l = append(l, p)
+			}
+		}
+		return
+	}
+	for _, sec := range []string{"cfgvehicles", "cfgweapons", "cfgmagazines"} {
+		for k := range s.lib.c[sec] { // sauf si un objet du même genre est bien là
+			if s.seen[k] > 0 {
+				for _, p := range above(sec, k) {
+					gone[p] = false
+				}
+			}
+		}
+		for k, c := range s.lib.c[sec] {
+			if c.mod != nil && s.seen[k] == 0 && len(above(sec, k)) > 0 {
+				kids[k] = true
+			}
+		}
+	}
+	mem := a.cfg.Refused[filepath.Base(a.backupDir())]
+	for n := range mem {
+		if s.seen[n] > 0 && !s.unknown[n] {
+			delete(mem, n) // il est sur la carte : il marche
+			neu = true
+		}
+	}
+	if len(kids) > 0 {
+		neu = a.learn(kids, 1<<62) || neu
+	}
 	if neu {
 		a.saveCfg()
 	}
 	s.refused = map[string]bool{}
-	for n, t := range a.cfg.Refused[filepath.Base(a.backupDir())] {
+	for n, t := range mem {
 		if sec := s.lib.sec(n); sec != "" && s.lib.c[sec][n].mod != nil && s.lib.c[sec][n].mod.time() == t { // mod mis à jour depuis : on lui redonne sa chance
 			s.refused[n] = true
 		}

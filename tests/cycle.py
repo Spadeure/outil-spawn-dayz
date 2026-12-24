@@ -2,7 +2,7 @@
 import glob,re,time,os,sys
 from call import *
 import xml.etree.ElementTree as ET
-M=glob.glob('/tmp/srv/mpmissions/*chernarusplus/')[0];SRC=open('/home/claude/exp2/journal_serveur.txt',errors='replace').read().split('\n')
+M=glob.glob('/tmp/srv/mpmissions/*chernarusplus/')[0];SRC=open('/home/claude/exp3/journal_serveur.txt',errors='replace').read().split('\n')
 BAD={m[1].lower() for l in SRC for m in [re.search(r"'([^']+)' will be ignored",l) or re.search(r"Type '([^']+)'",l)] if m}
 def names():
   o=set()

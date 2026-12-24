@@ -5,6 +5,7 @@
 Outil Windows, en français et simple, qui répare le spawn (véhicules, armes, objets) d'un serveur DayZ Expansion hébergé sur Pelican. Claude écrit tout ; l'auteur installe, teste et renvoie un export. Nom définitif : Lunarkade Loot (anciens noms : Stryx Doctor, puis Outil Spawn DayZ). « DayZ » seulement dans les descriptions.
 
 ## Où on en est
+- Version 0.14.0 : `placed` (tidy.go) met à 0 les objets que le jeu crée lui-même et garde leur durée de vie longue ; pièces de `cfgignorelist.xml` retirées de nos équipements ; `extraVehicles` compare avec la sauvegarde d'avant le premier « trop de couleurs » ; `refusals` condamne aussi les objets dérivés d'un nom inconnu, sauf si un objet du même genre est sur la carte. Essai : `tests/nouv.py`.
 - Version 0.13.1 : liste de problèmes vide envoyée comme `[]` et non `null`. Essai : `tests/vide.py` (à lancer après `cycle.py`).
 - Version 0.13.0 : `refuse.go` retient les objets de mods refusés par le serveur (effacé si le mod est mis à jour), `tidy.go` fait le ménage dans les fichiers de l'outil après chaque correction, `relieve` vide d'un coup les zones pleines. Règle : après correction, aucun problème ne doit revenir. Essai obligatoire avant publication : `tests/cycle.py` (carte neuve à chaque tour, rien au tour 3), puis `tidy.py` et `tidy2.py`.
 - Version 0.12.0 : `decl.go`, onglet « Déclarations » et `proof()` (relecture de cfgeconomycore.xml après chaque correction). `oldCopy` ne traite jamais un dossier où l'outil a écrit comme une vieille copie. Essai : `tests/dec.py`.
