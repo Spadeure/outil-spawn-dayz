@@ -1,4 +1,2 @@
-- Nouvel onglet « Emplacements » : la carte complète avec son relief, ses forêts, ses routes et tous les emplacements de tes véhicules.
-- L'outil crée de nouveaux emplacements lui-même : plats, dégagés, loin de ceux qui servent déjà au jeu ou aux mods. Tu peux aussi cliquer sur la carte pour les choisir.
-- Les hélicoptères ne reprennent plus les endroits des hélicoptères écrasés. Si c'était déjà fait, l'outil propose de les remplacer.
-- Nouveau logo.
+« Corriger » cherche maintenant lui-même des emplacements libres pour tous les véhicules, et les place.
+Il tient compte de la vraie taille et de l'orientation des bâtiments, murs et rochers. Il évite aussi les bases des joueurs, les marchands et les objets ajoutés.

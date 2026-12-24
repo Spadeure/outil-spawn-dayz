@@ -494,24 +494,12 @@ func (s *Scanner) checkVehicles() {
 				}
 			}
 			if raw == "" && isVeh {
-				blob := name + " " + strings.Join(v.Models, " ")
-				donors := []string{"VehicleOffroadHatchback", "VehicleHatchback02", "VehicleCivilianSedan"}
-				if reAir.MatchString(blob) {
-					donors = []string{"VehicleUh1hHelicopter", "VehicleMH6Helicopter"}
-				} else if reBoat.MatchString(blob) {
-					donors = []string{"VehicleBoat"}
-				} else if strings.Contains(strings.ToLower(blob), "moto") {
-					donors = append([]string{"VehicleMotorbike"}, donors...)
-				}
-				for _, dn := range donors {
-					if raw == "" && pos[dn] > 0 {
-						n := blocks[dn][0]
-						raw = "<event name=\"" + esc(name) + "\">" + string(sf.Data[n.OpenEnd:n.CloseStart]) + "</event>"
-						dl := labels[dn]
-						from = "les mêmes emplacements que « " + dl + " »"
-						is.Auto = false
-					}
-				}
+				k := min(max(2*nom, 8), 40)
+				is.How = "L'outil cherche lui-même sur ta carte des endroits plats, dégagés et libres, adaptés à ce véhicule."
+				is.FixText = fmt.Sprintf("Chercher et ajouter %d emplacements libres.", k)
+				is.fix = s.placeSpots([]string{name}, []int{k}, nil)
+				s.add(is)
+				continue
 			}
 			if raw != "" {
 				is.How = "Ajouter les positions dans cfgeventspawns.xml, à la racine de la mission. Ce fichier ne peut pas être déclaré dans cfgeconomycore.xml : il faut donc y recopier les positions du mod à la main, ou laisser l'outil le faire."

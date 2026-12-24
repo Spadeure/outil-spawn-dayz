@@ -27,9 +27,14 @@ const (
 
 type Ob struct {
 	X, Z float32
-	R    uint8 // encombrement approximatif, en mètres
+	W, L uint16 // demi-largeur et demi-longueur réelles, en cm (0 : inconnues, c'est R qui compte)
+	A    uint16 // orientation, un tour = 65536
+	R    uint8  // rayon qui contient tout l'objet, en mètres
 	K    uint8
 }
+
+// Box : demi-dimensions réelles d'un modèle, en mètres, autour de sa position.
+type Box [3]float32
 
 type Terrain struct {
 	Size  float32 // côté de la carte, en mètres
@@ -40,6 +45,9 @@ type Terrain struct {
 	Side  int
 	Road  []Ob
 	RS    []int32
+	Kinds int // modèles utilisés par la carte
+	Known int // ceux dont la vraie taille a été lue
+	main  []bool
 }
 
 // flux lit un gros fichier par morceaux, plusieurs à la fois.
@@ -163,6 +171,8 @@ func obKind(p string) (k, r uint8, ok bool) {
 		return false
 	}
 	switch {
+	case has(`\roads\bridges\`, `\roads\tunnels\`, `sidewalk_stairs`):
+		return obBuild, 15, true
 	case has(`\roads\`, `decal`, `\clutter\`, `_grass`, `footprint`):
 		return 0, 0, false
 	case has(`\water\`, `pond`, `lake`):
@@ -182,6 +192,11 @@ func obKind(p string) (k, r uint8, ok bool) {
 		return obBuild, 20, true
 	}
 	return obOther, 6, true
+}
+
+// standing : arbres debout et buissons. Leur boîte couvre tout le feuillage, on garde donc le tronc.
+func standing(k uint8, p string) bool {
+	return k == obBush || k == obTree && !strings.Contains(p, "fallen") && !strings.Contains(p, "stump")
 }
 
 const cellM = 32
@@ -208,7 +223,48 @@ func index(side int, l []Ob) ([]Ob, []int32) {
 	return out, st
 }
 
-func readTerrain(r io.ReaderAt, size int64, say func(int)) (t *Terrain, err error) {
+// foot calcule l'emprise au sol d'un objet tourné et parfois penché ; m : 9 rotation, 3 position.
+func foot(m *[12]float32, b Box) (hw, hl, hy, ang float64) {
+	ax, az := float64(m[0]), float64(m[2]) // axe de la largeur, vu de dessus
+	if math.Hypot(ax, az) < .3 {
+		ax, az = float64(m[8]), -float64(m[6])
+	}
+	n := math.Hypot(ax, az)
+	if n < 1e-6 {
+		ax, az, n = 1, 0, 1
+	}
+	ax, az = ax/n, az/n
+	for i := 0; i < 3; i++ {
+		x, y, z, h := float64(m[3*i]), float64(m[3*i+1]), float64(m[3*i+2]), float64(b[i])
+		hw += math.Abs(x*ax+z*az) * h
+		hl += math.Abs(z*ax-x*az) * h
+		hy += math.Abs(y) * h
+	}
+	return hw, hl, hy, math.Atan2(az, ax)
+}
+
+// pieces découpe les grands objets, pour que chaque morceau tienne dans un rayon de 40 m.
+func pieces(l []Ob, o Ob, hw, hl, ang float64) []Ob {
+	const top = 25
+	nw, nl := int(math.Ceil(hw/top)), int(math.Ceil(hl/top))
+	nw, nl = min(max(nw, 1), 60), min(max(nl, 1), 60)
+	w, h := hw/float64(nw), hl/float64(nl)
+	c, s := math.Cos(ang), math.Sin(ang)
+	x, z := float64(o.X), float64(o.Z)
+	o.W, o.L = uint16(min(w*100, 65000)+1), uint16(min(h*100, 65000)+1)
+	o.R = uint8(min(math.Ceil(math.Hypot(w, h)+.1), 250))
+	o.A = uint16(int(math.Round(ang/(2*math.Pi)*65536)) & 65535)
+	for i := 0; i < nw; i++ {
+		for j := 0; j < nl; j++ {
+			u, v := (float64(2*i+1)-float64(nw))*w, (float64(2*j+1)-float64(nl))*h
+			o.X, o.Z = float32(x+u*c-v*s), float32(z+u*s+v*c)
+			l = append(l, o)
+		}
+	}
+	return l
+}
+
+func readTerrain(r io.ReaderAt, size int64, say func(int), sizes func([]string) map[string]Box) (t *Terrain, err error) {
 	defer func() {
 		if e := recover(); e != nil {
 			t, err = nil, fmt.Errorf("carte illisible : %v", e)
@@ -243,12 +299,28 @@ func readTerrain(r io.ReaderAt, size int64, say func(int)) (t *Terrain, err erro
 		f.u8()
 	}
 	nm := f.u32()
-	kinds := make([]Ob, nm)
+	kinds, boxes := make([]Ob, nm), make([]Box, nm)
+	var names []string
 	for i := range kinds {
-		k, rad, ok := obKind(f.str())
+		nn := strings.ToLower(f.str())
+		k, rad, ok := obKind(nn)
 		kinds[i] = Ob{K: k, R: rad}
 		if !ok {
-			kinds[i].K = 255
+			kinds[i].K, nn = 255, ""
+		}
+		names = append(names, nn)
+	}
+	if sizes != nil {
+		bb := sizes(names)
+		for i, n := range names {
+			if n == "" {
+				continue
+			}
+			t.Kinds++
+			if b, ok := bb[n]; ok {
+				boxes[i] = b
+				t.Known++
+			}
 		}
 	}
 	for n := f.u32(); n > 0; n-- {
@@ -322,7 +394,19 @@ func readTerrain(r io.ReaderAt, size int64, say func(int)) (t *Terrain, err erro
 			continue
 		}
 		o := kinds[m]
-		o.X, o.Z = math.Float32frombits(binary.LittleEndian.Uint32(b[44:])), math.Float32frombits(binary.LittleEndian.Uint32(b[52:]))
+		var tr [12]float32
+		for j := range tr {
+			tr[j] = math.Float32frombits(binary.LittleEndian.Uint32(b[8+4*j:]))
+		}
+		o.X, o.Z = tr[9], tr[11]
+		if bx := boxes[m]; bx != (Box{}) && !standing(o.K, names[m]) {
+			hw, hl, hy, ang := foot(&tr, bx)
+			if o.K != obWater && (hy < .1 || float64(tr[10])+hy < float64(t.height(o.X, o.Z))-.3 && max(hw, hl) < 8) {
+				continue // posé à plat, ou enterré
+			}
+			obs = pieces(obs, o, hw, hl, ang)
+			continue
+		}
 		obs = append(obs, o)
 	}
 	t.Side = int(t.Size)/cellM + 1
@@ -364,7 +448,15 @@ func near(side int, l []Ob, st []int32, x, z, lim float32) (float32, int) {
 				dx, dz := o.X-x, o.Z-z
 				q := best + float32(o.R)
 				if dx < q && dx > -q && dz < q && dz > -q {
-					if d := float32(math.Hypot(float64(dx), float64(dz))) - float32(o.R); d < best {
+					h := float32(math.Hypot(float64(dx), float64(dz)))
+					d := h - float32(o.R)
+					if d < best && o.W > 0 { // vraie forme : un rectangle tourné
+						sn, cs := math.Sincos(float64(o.A) * 2 * math.Pi / 65536)
+						u := math.Abs(float64(dx)*cs+float64(dz)*sn) - float64(o.W)/100
+						v := math.Abs(float64(dz)*cs-float64(dx)*sn) - float64(o.L)/100
+						d = float32(math.Hypot(max(u, 0), max(v, 0)))
+					}
+					if d < best {
 						best, kind = d, int(o.K)
 					}
 				}
@@ -379,4 +471,39 @@ func (t *Terrain) clear(x, z, lim float32) (float32, int) {
 func (t *Terrain) road(x, z, lim float32) float32 {
 	d, _ := near(t.Side, t.Road, t.RS, x, z, lim)
 	return d
+}
+
+// mainland : le point est sur la grande terre, donc accessible sans bateau.
+func (t *Terrain) mainland(x, z float32) bool {
+	if t.main == nil {
+		id, best, big := make([]int32, len(t.H)), 0, int32(-1)
+		var q []int32
+		for i := range t.H {
+			if id[i] != 0 || t.H[i] < .5 {
+				continue
+			}
+			n := int32(i + 1)
+			id[i], q = n, append(q[:0], int32(i))
+			for k := 0; k < len(q); k++ {
+				c := int(q[k])
+				for _, d := range [4]int{-1, 1, -t.N, t.N} {
+					j := c + d
+					if j < 0 || j >= len(t.H) || (d == -1 && c%t.N == 0) || (d == 1 && j%t.N == 0) || id[j] != 0 || t.H[j] < .5 {
+						continue
+					}
+					id[j] = n
+					q = append(q, int32(j))
+				}
+			}
+			if len(q) > best {
+				best, big = len(q), n
+			}
+		}
+		t.main = make([]bool, len(t.H))
+		for i := range id {
+			t.main[i] = id[i] == big
+		}
+	}
+	c := t.Size / float32(t.N)
+	return t.main[min(max(int(z/c), 0), t.N-1)*t.N+min(max(int(x/c), 0), t.N-1)]
 }

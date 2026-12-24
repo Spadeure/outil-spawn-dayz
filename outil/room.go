@@ -5,8 +5,11 @@ package main
 import (
 	"errors"
 	"fmt"
+	"math"
 	"path"
+	"regexp"
 	"sort"
+	"strconv"
 	"strings"
 )
 
@@ -358,7 +361,7 @@ func (s *Scanner) mapIssues(c *Check) {
 				return ed
 			})})
 	}
-	s.heliIssue(c, add)
+	s.spotIssue(c, add)
 	for _, g := range c.Groups {
 		if g.Refused > 5 && g.Refused == len(g.Items) && len(g.Vehicles) == 0 && g.Folder != "db" {
 			folder := g.Folder
@@ -394,81 +397,131 @@ func num(n int, a, b string) string {
 	return fmt.Sprintf("%d %s", n, a)
 }
 
-// heliIssue : nos hélicoptères partagent les rares emplacements d'Expansion ; quand tous sont pris, on en crée.
-// La 0.6.1 et la 0.7.0 reprenaient les sites des hélicoptères écrasés : on propose de les remplacer.
-func (s *Scanner) heliIssue(c *Check, add func(*Issue)) {
-	f := s.load(s.m + "/cfgeventspawns.xml")
-	if f == nil || !f.Doc.ok() {
-		return
-	}
-	var crash []pt
-	for _, e := range f.Doc.all("event") {
-		if e.Attrs["name"] == "StaticHeliCrash" {
-			for _, k := range e.kids("pos") {
-				if p, ok := posOf(k); ok {
-					crash = append(crash, p)
-				}
-			}
+// placeSpots renvoie la correction qui cherche des endroits sur la carte et les écrit : names[i] reçoit want[i] emplacements.
+func (s *Scanner) placeSpots(names []string, want []int, drop func(string, pt) bool) func([]byte) ([]byte, error) {
+	return func(b []byte) ([]byte, error) {
+		t, err := s.terrain()
+		if err != nil {
+			return nil, err
 		}
-	}
-	borrowed := func(p pt) bool { return !farFrom(p, crash, 2) }
-	var miss, reuse []string
-	for _, v := range s.rep.Vehicles {
-		if !strings.HasSuffix(v.Event, "_Helicos") || v.Verdict == "off" {
-			continue
-		}
-		_, same, _ := s.spawnPoints(f.Doc, v.Event)
-		took := false
-		for _, p := range same {
-			took = took || borrowed(p)
-		}
-		n := 0
-		for _, m := range v.Models {
-			n += c.World.n[strings.ToLower(m)]
-		}
-		if took {
-			reuse = append(reuse, v.Event)
-		} else if n == 0 && v.Nominal > 0 && v.Pos < 12 {
-			miss = append(miss, v.Event)
-		}
-	}
-	names := append(append([]string{}, reuse...), miss...)
-	if len(names) == 0 {
-		return
-	}
-	is := &Issue{Sev: "attention", Title: "Des hélicoptères n'ont plus d'emplacement libre", File: f.Path, Vehicle: true, Auto: true, Items: names,
-		Why:     "Ils partagent les quelques emplacements prévus par Expansion, et les autres hélicoptères les occupent déjà tous.",
-		How:     "Leur créer de nouveaux emplacements. L'outil lit le terrain et choisit des endroits plats, dégagés, et qui ne servent à rien d'autre. Tu peux aussi les choisir toi-même dans l'onglet Emplacements.",
-		FixText: "Créer 12 nouveaux emplacements plats et dégagés."}
-	if len(reuse) > 0 {
-		is.Title = "Des hélicoptères utilisent les endroits des hélicoptères écrasés"
-		is.Why = "Une ancienne version de l'outil avait repris ces endroits. Un hélicoptère en état et une épave peuvent donc tomber au même endroit."
-		is.FixText = "Les remplacer par 12 nouveaux emplacements plats et dégagés."
-	}
-	is.fix = func(b []byte) ([]byte, error) {
-		for _, n := range names {
+		av := s.added()
+		for i, n := range names {
 			d := parseDoc(b)
-			if !d.ok() {
+			if !d.ok() || d.Roots[0].Name != "eventposdef" {
 				return nil, errors.New("cfgeventspawns.xml est mal écrit")
 			}
-			t, err := s.terrain()
-			if err != nil {
-				return nil, err
-			}
-			s.say("Recherche d'endroits plats et dégagés")
+			s.say(fmt.Sprintf("Recherche d'endroits libres : %d sur %d", i+1, len(names)))
 			used, same, danger := s.spawnPoints(d, n)
 			var l []pt
-			for _, x := range t.find(rules["helico"], 12, used, same, danger, n) {
+			for _, x := range t.find(rules[ruleOf(n)], want[i], used, same, danger, n+strconv.Itoa(len(same)), av) {
 				l = append(l, pt{x.X, x.Z})
 			}
 			if len(l) == 0 {
-				return nil, errors.New("aucun endroit ne convient")
+				return nil, errors.New("aucun endroit ne convient pour " + n)
 			}
-			if b, err = addSpots(n, l, borrowed)(b); err != nil {
+			var out func(pt) bool
+			if drop != nil {
+				out = func(p pt) bool { return drop(n, p) }
+			}
+			if b, err = addSpots(n, l, out)(b); err != nil {
 				return nil, err
 			}
 		}
 		return b, nil
 	}
+}
+
+var reOurs = regexp.MustCompile(`_(Voitures|Camions|Motos|Bateaux|Helicos)$`)
+
+// spotIssue : les véhicules qui n'ont plus d'emplacement libre, ou dont l'emplacement est bouché.
+// Plusieurs groupes partagent souvent les mêmes points : on compte combien de véhicules visent chacun.
+// La 0.6.1 et la 0.7.0 reprenaient aussi les sites des hélicoptères écrasés : on les remplace.
+func (s *Scanner) spotIssue(c *Check, add func(*Issue)) {
+	f := s.load(s.m + "/cfgeventspawns.xml")
+	if f == nil || !f.Doc.ok() {
+		return
+	}
+	key := func(p pt) [2]int { return [2]int{int(p.x+1) / 3, int(p.z+1) / 3} }
+	pos := map[string][]pt{}
+	for _, e := range f.Doc.all("event") {
+		for _, k := range e.kids("pos") {
+			if p, ok := posOf(k); ok {
+				pos[e.Attrs["name"]] = append(pos[e.Attrs["name"]], p)
+			}
+		}
+	}
+	crash := pos["StaticHeliCrash"]
+	claim, users := map[[2]int]float64{}, map[[2]int]int{}
+	for _, v := range s.rep.Vehicles {
+		if v.Verdict == "off" || v.Nominal <= 0 {
+			continue
+		}
+		for _, p := range pos[v.Event] {
+			claim[key(p)] += float64(v.Nominal) / float64(len(pos[v.Event]))
+			users[key(p)]++
+		}
+	}
+	bad := map[string]map[pt]bool{}
+	var names, lines []string
+	var want []int
+	stuck, reuse := 0, 0
+	for _, v := range s.rep.Vehicles {
+		l := pos[v.Event]
+		if v.Verdict == "off" || v.Nominal <= 0 || len(l) == 0 {
+			continue
+		}
+		n := 0
+		for _, m := range v.Models {
+			n += c.World.n[strings.ToLower(m)]
+		}
+		// places qui restent pour ce groupe une fois les autres servis
+		room, out := 0., map[pt]bool{}
+		for _, p := range l {
+			if reOurs.MatchString(v.Event) {
+				if ruleOf(v.Event) == "helico" && !farFrom(p, crash, 2) {
+					out[p] = true
+					reuse++
+					continue
+				}
+				if t := s.shared.terr; t != nil && t.Known*3 > t.Kinds*2 && users[key(p)] == 1 { // point à nous seuls : on peut le juger
+					if d, k := t.clear(p.x, p.z, 10); d < 2 && k != obBush && k != obWater {
+						out[p] = true
+						stuck++
+						continue
+					}
+				}
+			}
+			room += max(0, 1-(claim[key(p)]-float64(v.Nominal)/float64(len(l))))
+		}
+		goal := float64(max(2*v.Nominal, v.Nominal+4))
+		if short := n < v.Nominal && room < goal*.75; !short && len(out) == 0 {
+			continue
+		}
+		k := min(max(int(math.Ceil(goal-room)), len(out), 6), 40)
+		if ruleOf(v.Event) == "helico" {
+			k = max(k, 12)
+		}
+		bad[v.Event] = out
+		names, want = append(names, v.Event), append(want, k)
+		lines = append(lines, fmt.Sprintf("%s : %d sur la carte pour %d voulus, %d emplacement(s) à créer", v.Label, n, v.Nominal, k))
+	}
+	if len(names) == 0 {
+		return
+	}
+	sum := 0
+	for _, k := range want {
+		sum += k
+	}
+	is := &Issue{Sev: "attention", Title: "Des véhicules n'ont plus assez d'emplacements libres", File: f.Path, Vehicle: true, Auto: true, Items: lines,
+		Why:     "Plusieurs groupes de véhicules partagent les mêmes points. Quand un point est pris, le véhicule suivant ne peut pas apparaître.",
+		How:     "L'outil cherche lui-même sur ta carte. Il mesure la pente et la vraie taille des bâtiments, murs, rochers et arbres autour de chaque point. Il évite aussi les autres points, les zones contaminées, les bases des joueurs et les objets que tu as ajoutés.",
+		FixText: fmt.Sprintf("Chercher et ajouter %s.", num(sum, "emplacement libre", "emplacements libres"))}
+	if reuse > 0 {
+		is.Why += " Certains hélicoptères utilisent aussi les endroits des hélicoptères écrasés, repris par une ancienne version de l'outil : ils seront remplacés."
+	}
+	if stuck > 0 {
+		is.Why += " " + num(stuck, "point est trop collé à un obstacle : il sera remplacé.", "points sont trop collés à un obstacle : ils seront remplacés.")
+	}
+	is.fix = s.placeSpots(names, want, func(e string, p pt) bool { return bad[e][p] })
 	add(is)
 }

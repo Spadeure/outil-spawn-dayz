@@ -28,7 +28,7 @@ import (
 	"time"
 )
 
-const version = "0.8.0"
+const version = "0.9.0"
 
 //go:embed ui.html
 var ui []byte
@@ -594,7 +594,7 @@ func (a *App) handle(op string, q req) (any, error) {
 			a.say("Dessin de la carte")
 			a.shared.terrImg = t.draw(1536)
 		}
-		r := map[string]any{"places": a.scan.places(a.check), "size": t.Size}
+		r := map[string]any{"places": a.scan.places(a.check), "size": t.Size, "kinds": t.Kinds, "known": t.Known}
 		if q.On {
 			r["img"] = a.shared.terrImg
 		}
@@ -613,6 +613,8 @@ func (a *App) handle(op string, q req) (any, error) {
 		if f := a.scan.load(a.scan.m + "/cfgeventspawns.xml"); s.OK && f != nil {
 			if used, _, _ := a.scan.spawnPoints(f.Doc, q.Q); !farFrom(pt{q.X, q.Z}, used, 60) {
 				s.OK, s.Why = false, "un autre emplacement est juste à côté"
+			} else if a.scan.added().near(pt{q.X, q.Z}) {
+				s.OK, s.Why = false, "trop près d'une base de joueur ou d'un objet que tu as ajouté"
 			}
 		}
 		return s, nil

@@ -43,6 +43,23 @@ var keep = map[string]bool{"scope": true, "model": true, "displayname": true, "a
 	"hiddenselections": true, "hiddenselectionstextures": true, "itemsize": true, "weight": true, "varquantitymax": true, "count": true, "simulation": true}
 var sections = map[string]bool{"cfgvehicles": true, "cfgweapons": true, "cfgmagazines": true, "cfgnonaivehicles": true}
 
+// toc lit seulement la liste des fichiers de l'archive.
+func (p *PBO) toc(f io.ReaderAt, size int64) error {
+	for n := int64(64 << 10); ; n *= 4 { // l'en-tête est petit : on évite de tout télécharger
+		n = min(n, size)
+		h := make([]byte, n)
+		if k, e := f.ReadAt(h, 0); e != nil && !(e == io.EOF && int64(k) == n) {
+			return e
+		}
+		if p.header(h) {
+			return nil
+		}
+		if n == size || n > 64<<20 {
+			return errors.New("en-tête incomplet")
+		}
+	}
+}
+
 func readPBO(f io.ReaderAt, size int64) (p *PBO, err error) {
 	p = &PBO{}
 	defer func() {
@@ -50,19 +67,8 @@ func readPBO(f io.ReaderAt, size int64) (p *PBO, err error) {
 			err = fmt.Errorf("archive illisible (%v)", e)
 		}
 	}()
-	var h []byte
-	for n := int64(64 << 10); ; n *= 4 { // l'en-tête est petit : on évite de tout télécharger
-		n = min(n, size)
-		h = make([]byte, n)
-		if k, e := f.ReadAt(h, 0); e != nil && !(e == io.EOF && int64(k) == n) {
-			return p, e
-		}
-		if p.header(h) {
-			break
-		}
-		if n == size || n > 64<<20 {
-			return p, errors.New("en-tête incomplet")
-		}
+	if err := p.toc(f, size); err != nil {
+		return p, err
 	}
 	for _, e := range p.Entries {
 		b := e.Name[strings.LastIndexByte(e.Name, '\\')+1:]

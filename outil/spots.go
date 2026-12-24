@@ -35,9 +35,9 @@ type rule struct {
 }
 
 var rules = map[string]rule{
-	"voiture": {"voiture", 4, 5, 4, 1, 18, false},
+	"voiture": {"voiture", 4, 5, 5, 1, 20, false},
 	"moto":    {"moto", 3, 6, 3, 1, 25, false},
-	"camion":  {"camion", 6, 4, 7, 2, 25, false},
+	"camion":  {"camion", 6, 4, 8, 2, 28, false},
 	"helico":  {"hélicoptère", 9, 3.5, 16, 8, 450, false},
 	"bateau":  {"bateau", 3, 40, 6, -1, 0, true},
 }
@@ -146,7 +146,7 @@ func (t *Terrain) judge(p pt, r rule) Spot {
 }
 
 // find cherche n emplacements bien répartis, loin de tous ceux qui servent déjà.
-func (t *Terrain) find(r rule, n int, used, same, danger []pt, seed string) []Spot {
+func (t *Terrain) find(r rule, n int, used, same, danger []pt, seed string, av *avoid) []Spot {
 	h := fnv.New64a()
 	h.Write([]byte(seed))
 	rnd := rand.New(rand.NewSource(int64(h.Sum64())))
@@ -158,7 +158,7 @@ func (t *Terrain) find(r rule, n int, used, same, danger []pt, seed string) []Sp
 			continue
 		}
 		s := t.judge(p, r)
-		if !s.OK || !farFrom(p, used, 60) || !farFrom(p, danger, 250) {
+		if !s.OK || !r.water && !t.mainland(p.x, p.z) || !farFrom(p, used, 60) || !farFrom(p, danger, 250) || av.near(p) {
 			continue
 		}
 		s.X, s.Z = float32(math.Round(float64(p.x)*10)/10), float32(math.Round(float64(p.z)*10)/10)
@@ -254,7 +254,7 @@ func (t *Terrain) draw(px int) string {
 	return "data:image/jpeg;base64," + base64.StdEncoding.EncodeToString(b.Bytes())
 }
 
-const terrainMagic = "LKTERR02"
+const terrainMagic = "LKTERR03"
 
 func (t *Terrain) save(p string) {
 	os.MkdirAll(filepath.Dir(p), 0o700)
@@ -264,10 +264,12 @@ func (t *Terrain) save(p string) {
 	}
 	w := bufio.NewWriterSize(f, 1<<20)
 	w.WriteString(terrainMagic)
-	var b [10]byte
+	var b [16]byte
 	u := func(v uint32) { binary.LittleEndian.PutUint32(b[:4], v); w.Write(b[:4]) }
 	u(math.Float32bits(t.Size))
 	u(uint32(t.N))
+	u(uint32(t.Kinds))
+	u(uint32(t.Known))
 	for _, h := range t.H {
 		u(math.Float32bits(h))
 	}
@@ -276,7 +278,10 @@ func (t *Terrain) save(p string) {
 		for _, o := range l {
 			binary.LittleEndian.PutUint32(b[0:], math.Float32bits(o.X))
 			binary.LittleEndian.PutUint32(b[4:], math.Float32bits(o.Z))
-			b[8], b[9] = o.R, o.K
+			binary.LittleEndian.PutUint16(b[8:], o.W)
+			binary.LittleEndian.PutUint16(b[10:], o.L)
+			binary.LittleEndian.PutUint16(b[12:], o.A)
+			b[14], b[15] = o.R, o.K
 			w.Write(b[:])
 		}
 	}
@@ -301,7 +306,7 @@ func loadTerrain(p string) (t *Terrain) {
 	}
 	o := 8
 	u := func() uint32 { o += 4; return binary.LittleEndian.Uint32(b[o-4:]) }
-	t = &Terrain{Size: math.Float32frombits(u()), N: int(u())}
+	t = &Terrain{Size: math.Float32frombits(u()), N: int(u()), Kinds: int(u()), Known: int(u())}
 	t.H = make([]float32, t.N*t.N)
 	for i := range t.H {
 		t.H[i] = math.Float32frombits(u())
@@ -309,8 +314,9 @@ func loadTerrain(p string) (t *Terrain) {
 	rd := func() []Ob {
 		l := make([]Ob, u())
 		for i := range l {
-			l[i] = Ob{X: math.Float32frombits(binary.LittleEndian.Uint32(b[o:])), Z: math.Float32frombits(binary.LittleEndian.Uint32(b[o+4:])), R: b[o+8], K: b[o+9]}
-			o += 10
+			l[i] = Ob{X: math.Float32frombits(binary.LittleEndian.Uint32(b[o:])), Z: math.Float32frombits(binary.LittleEndian.Uint32(b[o+4:])),
+				W: binary.LittleEndian.Uint16(b[o+8:]), L: binary.LittleEndian.Uint16(b[o+10:]), A: binary.LittleEndian.Uint16(b[o+12:]), R: b[o+14], K: b[o+15]}
+			o += 16
 		}
 		return l
 	}
@@ -398,7 +404,7 @@ func (s *Scanner) fetchTerrain(p string, size int64) (*Terrain, error) {
 			s.say(fmt.Sprintf("Lecture du terrain (%d Mo, une seule fois)", mb))
 			return readTerrain(io.NewSectionReader(f, e.Off, e.Size), e.Size, func(q int) {
 				s.say(fmt.Sprintf("Lecture du terrain : %d %% (une seule fois)", q))
-			})
+			}, func(names []string) map[string]Box { return s.boxes(names, p[:strings.LastIndex(p, "/")]) })
 		}
 	}
 	return nil, errNoWorld
@@ -434,7 +440,7 @@ func (s *Scanner) spotsFor(event string, n int) ([]Spot, error) {
 	}
 	used, same, danger := s.spawnPoints(f.Doc, event)
 	s.say("Recherche d'endroits plats et dégagés")
-	l := t.find(rules[ruleOf(event)], n, used, same, danger, event+strconv.Itoa(len(same)))
+	l := t.find(rules[ruleOf(event)], n, used, same, danger, event+strconv.Itoa(len(same)), s.added())
 	if len(l) == 0 {
 		return nil, errors.New("Je n'ai trouvé aucun endroit qui convienne.")
 	}

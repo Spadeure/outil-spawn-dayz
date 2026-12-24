@@ -48,6 +48,7 @@ type World struct {
 	Files   []*mapFile `json:"files"`
 	n       map[string]int
 	pos     map[string][][2]int
+	bases   []pt
 }
 
 type CheckItem struct {
@@ -179,6 +180,9 @@ func (w *World) read(name string, b []byte, known map[uint32]string) *mapFile {
 				if x > 0 && z > 0 && x < 21000 && z < 21000 && len(w.pos[nm]) < 30 {
 					w.pos[nm] = append(w.pos[nm], [2]int{int(x), int(z)})
 				}
+				if reBase.MatchString(nm) {
+					w.bases = append(w.bases, pt{x, z})
+				}
 			}
 		}
 		for j := p + 12; j+shift+4 <= r.next; {
@@ -308,6 +312,9 @@ func (s *Scanner) check() *Check {
 			known[nameCode(m)] = strings.ToLower(m)
 		}
 	}
+	for _, k := range []string{"fence", "watchtower", "territoryflag"} {
+		known[nameCode(k)] = k
+	}
 	w, err := s.readWorld(known)
 	if err != nil {
 		c.Err = err.Error()
@@ -328,6 +335,7 @@ func (s *Scanner) check() *Check {
 		w = &World{}
 	}
 	c.World = w
+	s.shared.bases, s.av = w.bases, nil
 	if s.rep.LogStale {
 		c.Warn = append(c.Warn, "Des fichiers ont changé depuis le dernier démarrage. Redémarre le serveur, sinon les nouveaux réglages ne comptent pas.")
 	} else if w.Time > 0 && s.logStart > 0 && w.Time < s.logStart {

@@ -125,9 +125,11 @@ type Shared struct {
 	terr     *Terrain
 	terrName string
 	terrImg  string
+	bases    []pt // constructions des joueurs, vues dans la sauvegarde
 }
 
 type Scanner struct {
+	av       *avoid
 	fs       FS
 	cache    map[string]*File
 	files    map[string]*File

@@ -67,6 +67,9 @@ func (a *App) export() (string, error) {
 	} else {
 		r := a.scan.rep
 		fmt.Fprintf(&t, "Mission : %s\r\nDossiers lus : %s\r\nJournal : %s (ancien : %v)\r\nRedémarrage en attente : %v\r\n", r.Mission, strings.Join(r.Folders, ", "), r.Log, r.LogStale, a.cfg.Pend)
+		if x := a.shared.terr; x != nil {
+			fmt.Fprintf(&t, "Terrain : %d obstacles, vraie taille lue pour %d modèles sur %d\r\n", len(x.Obs), x.Known, x.Kinds)
+		}
 		t.WriteString("\r\n=== VÉHICULES ===\r\n")
 		for _, v := range r.Vehicles {
 			fmt.Fprintf(&t, "[%s] %s (%s) voulus=%d positions=%d fichier=%s %s\r\n", v.Verdict, v.Label, v.Event, v.Nominal, v.Pos, v.File, strings.Join(v.Reasons, " ; "))
