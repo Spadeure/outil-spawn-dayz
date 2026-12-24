@@ -1,4 +1,4 @@
-Outil Spawn DayZ utilise les bibliothèques suivantes.
+Lunarkade Loot utilise les bibliothèques suivantes.
 
 ==== sftp ====
 Copyright (c) 2013, Dave Cheney

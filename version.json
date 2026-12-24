@@ -1,7 +1,7 @@
 {
- "version": "0.6.1",
- "nouveautes": "- Les soucis trouvés sur la carte arrivent dans « Problèmes » avec un bouton « Corriger », et aussi en haut de l'onglet « Sur la carte ».\n- Nouveau : l'outil voit quand les zones militaires n'ont plus de place, et ouvre d'autres lieux aux armes qui n'en trouvent pas.\n- Nouveau : il corrige les pièces de véhicules qui ne pouvaient jamais être posées au sol, et ajoute des emplacements d'hélicoptères.\n- « Problèmes » sépare ce qui est à corriger de ce qui est sans gravité.\n- Le fichier de plantage du serveur se supprime depuis l'outil, après confirmation.",
- "fichier": "OutilSpawnDayZ-0.6.1.exe",
- "sha256": "9c8a0b57a652d5a30082834af9562a6334ea4d9363a4c2b1c1cc493008a7ae9f",
- "taille": 10025984
+ "version": "0.7.0",
+ "nouveautes": "- L'outil s'appelle maintenant Lunarkade Loot, avec une nouvelle icône.\n- Tes réglages et tes sauvegardes sont repris tout seuls. L'ancien dossier reste en place.\n- Les nouveaux fichiers créés sur ton serveur commencent par « lunarkade_ ». Les anciens gardent leur nom et marchent toujours.",
+ "fichier": "OutilSpawnDayZ-0.7.0.exe",
+ "sha256": "edd8066898de73fe1c973a8bcf7edb7c09439a98cdc076ee66494359febcc58c",
+ "taille": 10042880
 }
