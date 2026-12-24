@@ -512,7 +512,7 @@ func (s *Scanner) spotIssue(c *Check, add func(*Issue)) {
 	for _, k := range want {
 		sum += k
 	}
-	is := &Issue{Sev: "attention", Title: "Des véhicules n'ont plus assez d'emplacements libres", File: f.Path, Vehicle: true, Auto: true, Items: lines,
+	is := &Issue{Sev: "attention", Title: "Des véhicules n'ont plus assez d'emplacements libres", File: f.Path, Vehicle: true, Auto: true, Items: lines, Spots: names,
 		Why:     "Plusieurs groupes de véhicules partagent les mêmes points. Quand un point est pris, le véhicule suivant ne peut pas apparaître.",
 		How:     "L'outil cherche lui-même sur ta carte. Il mesure la pente et la vraie taille des bâtiments, murs, rochers et arbres autour de chaque point. Il évite aussi les autres points, les zones contaminées, les bases des joueurs et les objets que tu as ajoutés.",
 		FixText: fmt.Sprintf("Chercher et ajouter %s.", num(sum, "emplacement libre", "emplacements libres"))}

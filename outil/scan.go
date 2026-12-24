@@ -42,7 +42,8 @@ type Issue struct {
 	FixText string   `json:"fixText"` // ce que fera le bouton
 	Auto    bool     `json:"auto"`    // inclus dans « Tout corriger »
 	Items   []string `json:"items"`
-	Edit    bool     `json:"edit"` // proposer l'éditeur
+	Spots   []string `json:"spots,omitempty"` // événements qui recevront des emplacements
+	Edit    bool     `json:"edit"`            // proposer l'éditeur
 	Vehicle bool     `json:"vehicle"`
 	Map     bool     `json:"map"` // trouvé en lisant la carte
 	Del     bool     `json:"del"` // le bouton supprime ce fichier

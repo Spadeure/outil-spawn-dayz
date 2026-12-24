@@ -1,2 +1,2 @@
-« Corriger » cherche maintenant lui-même des emplacements libres pour tous les véhicules, et les place.
-Il tient compte de la vraie taille et de l'orientation des bâtiments, murs et rochers. Il évite aussi les bases des joueurs, les marchands et les objets ajoutés.
+Onglet « Sur la carte » : chaque véhicule manquant explique pourquoi, avec le bouton « Corriger » juste en dessous.
+Les groupes de véhicules ont des noms plus clairs, par exemple « Hélicoptères (mod Expansion Licensed) ».

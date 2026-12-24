@@ -55,6 +55,7 @@ type CheckItem struct {
 	Name    string   `json:"name"`
 	Nominal int      `json:"nominal"`
 	N       int      `json:"n"`
+	Event   string   `json:"event,omitempty"`
 	State   string   `json:"state"` // present, absent, refuse, off
 	Pos     [][2]int `json:"pos,omitempty"`
 }
@@ -368,7 +369,7 @@ func (s *Scanner) check() *Check {
 	// 2. les véhicules, événement par événement
 	inEvent := map[string]bool{}
 	for _, v := range s.rep.Vehicles {
-		it := CheckItem{Name: v.Label, Nominal: v.Nominal}
+		it := CheckItem{Name: v.Label, Nominal: v.Nominal, Event: v.Event}
 		for _, m := range v.Models {
 			k := strings.ToLower(m)
 			inEvent[k] = true

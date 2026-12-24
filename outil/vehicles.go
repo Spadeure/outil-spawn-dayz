@@ -361,7 +361,7 @@ func (s *Scanner) checkVehicles() {
 		nom, hasNom := e.num("nominal")
 		lab := labels[name]
 		if lab == "" {
-			lab = strings.ReplaceAll(strings.TrimPrefix(name, "Vehicle"), "_", " ")
+			lab = groupLabel(name)
 		}
 		v := &Vehicle{Event: name, Label: lab, Nominal: nom, Pos: pos[name], Verdict: "ok", File: strings.TrimPrefix(e.lastFile, s.m+"/"), Models: []string{}, Unknown: []string{}, Reasons: []string{}}
 		for _, c := range e.kids {
@@ -603,7 +603,7 @@ func (s *Scanner) checkVehicles() {
 			}
 			lab := labels[name]
 			if lab == "" {
-				lab = strings.TrimPrefix(name, "Vehicle")
+				lab = groupLabel(name)
 			}
 			v := &Vehicle{Event: name, Label: lab, Pos: pos[name], Verdict: "ko", File: strings.TrimPrefix(p, s.m+"/"), Models: []string{}, Unknown: []string{}, Reasons: []string{"le serveur ne lit pas ce fichier (mal déclaré)"}}
 			if k := n.kid("nominal"); k != nil {
@@ -959,4 +959,21 @@ func (s *Scanner) Items(q, filter string) ([]*Item, int) {
 		out = out[:200]
 	}
 	return out, n
+}
+
+var groupNames = map[string]string{"Voitures": "Voitures", "Camions": "Camions", "Motos": "Motos", "Bateaux": "Bateaux", "Helicos": "Hélicoptères"}
+var modNames = map[string]string{"dayzexpansionbundle": "Expansion Bundle", "dayzexpansionlicensed": "Expansion Licensed", "rusforma": "RUSForma",
+	"rusformavehicles": "RUSForma Vehicles", "rusformamotorcycles": "RUSForma Motorcycles"}
+
+// groupLabel : « VehicleRusforma_Motos » devient « Motos (mod RUSForma) ».
+func groupLabel(event string) string {
+	n := strings.TrimPrefix(event, "Vehicle")
+	if i := strings.LastIndex(n, "_"); i > 0 && groupNames[n[i+1:]] != "" {
+		m := n[:i]
+		if x := modNames[strings.ToLower(m)]; x != "" {
+			m = x
+		}
+		return groupNames[n[i+1:]] + " (mod " + m + ")"
+	}
+	return strings.ReplaceAll(n, "_", " ")
 }
