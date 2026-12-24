@@ -23,7 +23,8 @@ import (
 
 // modifiables à la compilation, pour les essais
 var (
-	updDL = "https://raw.githubusercontent.com/Spadeure/outil-spawn-dayz/telechargement/"
+	updDL   = "https://raw.githubusercontent.com/Spadeure/outil-spawn-dayz/telechargement/"
+	updRefs = "https://github.com/Spadeure/outil-spawn-dayz.git/info/refs?service=git-upload-pack"
 )
 
 // « OutilSpawnDayZ » et le nom du dépôt sont les anciens noms techniques : les versions 0.6.0 et 0.6.1
@@ -56,9 +57,27 @@ func newer(a, b string) bool { // a plus récente que b
 	return false
 }
 
+var reRef = regexp.MustCompile(`([0-9a-f]{40}) refs/heads/telechargement\b`)
+
+// freshBase : GitHub garde environ 5 minutes l'ancien contenu d'une branche. On demande donc le numéro
+// exact de la dernière publication, dont l'adresse est unique. En cas d'échec, on lit la branche.
+func freshBase() string {
+	r, err := (&http.Client{Timeout: 8 * time.Second}).Get(updRefs)
+	if err != nil {
+		return updDL
+	}
+	defer r.Body.Close()
+	b, _ := io.ReadAll(io.LimitReader(r.Body, 1<<20))
+	m := reRef.FindSubmatch(b)
+	if r.StatusCode != 200 || m == nil || !strings.HasSuffix(updDL, "/telechargement/") {
+		return updDL
+	}
+	return strings.TrimSuffix(updDL, "telechargement/") + string(m[1]) + "/"
+}
+
 func lastRelease() (*release, error) {
-	q, _ := http.NewRequest("GET", fmt.Sprintf("%sversion.json?t=%d", updDL, time.Now().Unix()), nil) // GitHub garde sinon une copie de 5 minutes
-	q.Header.Set("Cache-Control", "no-cache")
+	base := freshBase()
+	q, _ := http.NewRequest("GET", base+"version.json", nil)
 	q.Header.Set("User-Agent", "LunarkadeLoot/"+version)
 	r, err := (&http.Client{Timeout: 12 * time.Second}).Do(q)
 	if err != nil {
@@ -80,7 +99,7 @@ func lastRelease() (*release, error) {
 	}
 	o := &release{Version: j.Version, Notes: strings.TrimSpace(j.Notes), sum: j.Sum, size: j.Size}
 	if reUpdFile.MatchString(j.File) && len(j.Sum) == 64 {
-		o.url = updDL + j.File
+		o.url = base + j.File
 	}
 	o.Newer = o.url != "" && newer(o.Version, version)
 	return o, nil

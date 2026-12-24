@@ -5,7 +5,7 @@
 Outil Windows, en français et simple, qui répare le spawn (véhicules, armes, objets) d'un serveur DayZ Expansion hébergé sur Pelican. Claude écrit tout ; l'auteur installe, teste et renvoie un export. Nom définitif : Lunarkade Loot (anciens noms : Stryx Doctor, puis Outil Spawn DayZ). « DayZ » seulement dans les descriptions.
 
 ## Où on en est
-- Version 0.11.2 : `version.json` est lu avec `?t=`, car GitHub garde une copie de 5 minutes.
+- Version 0.11.3 : la mise à jour lit le numéro du dernier commit de `telechargement` (`freshBase`), car GitHub garde 5 minutes l'ancien contenu de la branche, même avec `?t=`.
 - Version 0.11.1 : page Mods, champ `Alt` (couleur laissée de côté, même famille déjà en jeu) et `joinEvents` (complète un groupe existant) dans `build.go`.
 - Version 0.11.0 : `balance.go`. `lootIssue` plafonne les copies (3 par défaut, chargeurs x2, munitions x3) seulement dans les lieux entièrement pleins ; `varietyIssue` garde 1 ou 2 couleurs par modèle (même p3d ou même nom sans couleur), sans jamais retirer une version présente sur la carte. Contrôle : `tests/bal.py` puis `tests/balck.py`. Pas encore vérifié en jeu.
 - Version 0.10.0 : `why.go` explique chaque nom refusé par le serveur (causes : scope, parent, renomme, variante, deplace, retire, modabsent, origine). Règle : les chiffres d'un nom doivent être identiques pour proposer un remplacement (2107 n'est pas 2109). `moved` liste les objets déplacés par leur auteur, avec source vérifiée. Essai : `SRV=/tmp/srv MODS=<mods.json> go test -run Why -v .`
