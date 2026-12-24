@@ -1,2 +1,3 @@
-Nouvel onglet « Déclarations » : il montre chaque dossier et chaque fichier déclarés dans cfgeconomycore.xml, et ceux qui manquent.
-Après chaque correction, l'outil relit cfgeconomycore.xml sur ton serveur et te confirme que ses fichiers y sont bien.
+Les mêmes objets ne reviennent plus à chaque analyse : l'outil se souvient de ce que ton serveur refuse et ne propose plus de le rajouter.
+Ménage automatique : après chaque correction, l'outil retire de ses fichiers les doublons, les anciens réglages et les objets refusés.
+« Trop de couleurs » n'ajoute plus de véhicules à chaque passage.

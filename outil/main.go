@@ -28,34 +28,36 @@ import (
 	"time"
 )
 
-const version = "0.12.0"
+const version = "0.13.0"
 
 //go:embed ui.html
 var ui []byte
 
 type Config struct {
-	Host string              `json:"host"`
-	Port int                 `json:"port"`
-	User string              `json:"user"`
-	Keys map[string]string   `json:"keys"`
-	Pend bool                `json:"pend"`
-	Seen map[string][]string `json:"seen"` // mods déjà connus, par serveur
-	Bal  map[string]Balance  `json:"bal"`  // équilibrage choisi, par serveur
-	Made map[string][]string `json:"made"` // fichiers créés par l'outil, par serveur
+	Host    string                      `json:"host"`
+	Port    int                         `json:"port"`
+	User    string                      `json:"user"`
+	Keys    map[string]string           `json:"keys"`
+	Pend    bool                        `json:"pend"`
+	Seen    map[string][]string         `json:"seen"`              // mods déjà connus, par serveur
+	Refused map[string]map[string]int64 `json:"refused,omitempty"` // objets de mods refusés, par serveur
+	Bal     map[string]Balance          `json:"bal"`               // équilibrage choisi, par serveur
+	Made    map[string][]string         `json:"made"`              // fichiers créés par l'outil, par serveur
 }
 
 type App struct {
-	mu     sync.Mutex // une seule opération serveur à la fois
-	fs     FS
-	pass   string
-	cfg    Config
-	dir    string
-	cache  map[string]*File
-	scan   *Scanner
-	shared *Shared
-	check  *Check // dernière vérification sur la carte
-	want   string
-	hist   []string
+	oldLogs bool       // anciens journaux déjà relus
+	mu      sync.Mutex // une seule opération serveur à la fois
+	fs      FS
+	pass    string
+	cfg     Config
+	dir     string
+	cache   map[string]*File
+	scan    *Scanner
+	shared  *Shared
+	check   *Check // dernière vérification sur la carte
+	want    string
+	hist    []string
 
 	smu  sync.Mutex
 	subs map[chan string]bool
@@ -126,6 +128,8 @@ func (a *App) rescan() error {
 	s.explain()
 	had := a.check != nil
 	a.scan, a.check = s, nil
+	a.refusals()
+	a.tidyIssue()
 	if had {
 		a.check = s.check()
 	}
@@ -138,7 +142,12 @@ func (a *App) rescan() error {
 }
 
 func (a *App) loadLib() error {
-	return a.scan.loadLib(filepath.Join(a.dir, "cache", filepath.Base(a.backupDir())+".gob"))
+	if err := a.scan.loadLib(filepath.Join(a.dir, "cache", filepath.Base(a.backupDir())+".gob")); err != nil {
+		return err
+	}
+	a.refusals()
+	a.tidyIssue()
+	return nil
 }
 
 type Backup struct {
@@ -576,11 +585,16 @@ func (a *App) handle(op string, q req) (any, error) {
 			if err := a.rescan(); err != nil {
 				return nil, err
 			}
+			neat, err := a.clean()
+			if err != nil {
+				return nil, err
+			}
 			st := a.state()
 			st["msg"] = "C'est fait : " + strings.ReplaceAll(strings.Join(notes, ", "), " à déclarer", " déclaré(s)") + ". Redémarre ton serveur DayZ pour que ça compte."
 			if len(notes) == 0 {
 				st["msg"] = "Réglage enregistré. Redémarre ton serveur DayZ pour que ça compte."
 			}
+			st["msg"] = st["msg"].(string) + " " + neat
 			if t, _ := a.proof(); t != "" {
 				st["msg"] = st["msg"].(string) + " " + t
 			}
@@ -692,7 +706,11 @@ func (a *App) handle(op string, q req) (any, error) {
 		if err := a.rescan(); err != nil {
 			return nil, err
 		}
-		msg = "Corrigé. Redémarre ton serveur DayZ pour que ça compte."
+		neat, err := a.clean()
+		if err != nil {
+			return nil, err
+		}
+		msg = "Corrigé. Redémarre ton serveur DayZ pour que ça compte. " + neat
 		for _, i := range a.scan.rep.Issues {
 			if i.ID == q.ID {
 				a.note("Toujours signalé après correction : " + i.Title)
@@ -727,7 +745,11 @@ func (a *App) handle(op string, q req) (any, error) {
 				break
 			}
 		}
-		msg = fmt.Sprintf("%d correction(s) faite(s). Redémarre ton serveur DayZ pour que ça compte.", n)
+		neat, err := a.clean()
+		if err != nil {
+			return nil, err
+		}
+		msg = fmt.Sprintf("%d correction(s) faite(s). Redémarre ton serveur DayZ pour que ça compte. %s", n, neat)
 		if len(fails) > 0 {
 			msg += " Non corrigé : " + strings.Join(fails, " ; ")
 		}

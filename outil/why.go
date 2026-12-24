@@ -402,7 +402,9 @@ func (s *Scanner) explain() {
 		return ks[a] < ks[b]
 	})
 	for _, k := range ks {
-		s.add(s.causeIssue(by[k], gen.File))
+		if i := s.causeIssue(by[k], gen.File); i != nil {
+			s.add(i)
+		}
 	}
 }
 
@@ -476,10 +478,13 @@ func (s *Scanner) causeIssue(l []string, log string) *Issue {
 		"charge": "Redémarre le serveur, puis refais l'analyse. Si rien ne change, envoie un export.",
 	}[c.Cat]
 	if how == "" {
-		how = "Retirer ces lignes : elles ne servent à rien et remplissent le journal."
+		how = "Retirer ces lignes : elles ne servent à rien et remplissent le journal. L'outil s'en souvient et ne proposera plus de les ajouter."
 	}
 	is := &Issue{Sev: "conseil", Title: fmt.Sprintf("%s (%d)", t, len(l)), File: log, Items: items, Why: why + eff, How: how, Link: c.Link, LinkText: c.LinkT}
-	if c.Cat == "charge" || c.Cat == "origine" || len(mine)+len(ren) == 0 {
+	if len(mine)+len(ren) == 0 { // rien que des lignes d'origine de DayZ : rien à corriger, l'explication reste dans « Objets »
+		return nil
+	}
+	if c.Cat == "charge" {
 		return is
 	}
 	var tx []string

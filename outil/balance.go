@@ -197,7 +197,7 @@ func (s *Scanner) varietyIssue(c *Check, add func(*Issue)) {
 	}
 	plans := map[string]*varPlan{}
 	var evs []*Vehicle
-	gone, lack := 0, 0
+	gone, lack, all2 := 0, 0, 0
 	taken := map[string]bool{} // familles déjà prévues dans un autre groupe
 	var items []string
 	for _, v := range s.rep.Vehicles {
@@ -274,10 +274,12 @@ func (s *Scanner) varietyIssue(c *Check, add func(*Issue)) {
 		plans[v.Event] = p
 		evs = append(evs, v)
 		gone += len(spare)
+		all2 += len(v.Models)
 		lack += p.lack
 		items = append(items, fmt.Sprintf("%s : %d modèles, %d versions avec les couleurs, %d places. On garde %d versions, dont %d pas encore sur la carte", v.Label, len(fs), len(v.Models), v.Nominal, len(keep), p.lack))
 	}
-	if gone < 5 || lack < 3 {
+	// après une correction, il reste toujours plus de modèles que de places : ce n'est plus un problème
+	if gone < 10 || lack < 3 || gone*3 < all2 {
 		return
 	}
 	add(&Issue{Sev: "attention", Title: fmt.Sprintf("Véhicules : trop de couleurs, %d modèles n'apparaissent pas", lack), File: s.m, Items: items, Vehicle: true,

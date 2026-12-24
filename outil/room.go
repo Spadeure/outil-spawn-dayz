@@ -110,6 +110,46 @@ func (r *room) other(cat string, cur []string) []string {
 	return l[:min(3, len(l))]
 }
 
+// relieve choisit assez d'objets en plus pour que les lieux pleins ne débordent plus du tout.
+// Sans cela, un tirage différent laisserait d'autres objets dehors à chaque passage.
+func (s *Scanner) relieve(r *room, places map[string][]string, zones map[string]bool) (l []string) {
+	n := defCopies
+	if s.shared != nil {
+		n = max(n, s.shared.bal.Copies)
+	}
+	want := func(t *Item) int { // la quantité une fois les copies en trop retirées
+		if r.crowded(t) {
+			return min(t.Nominal, s.copiesOf(t.Name, n))
+		}
+		return t.Nominal
+	}
+	need := map[string]int{}
+	var c []*Item
+	for k, t := range s.types {
+		if len(t.Usage) != 1 || t.Nominal <= 0 || s.unknown[k] || t.Cat == "lootdispatch" || places[k] != nil {
+			continue
+		}
+		need[t.Usage[0]] += want(t)
+		if zones[t.Usage[0]] && path.Dir(t.File) != "db" && !t.crafted && !t.deloot {
+			c = append(c, t)
+		}
+	}
+	h := func(n string) uint32 { return nameCode(n) * 2654435761 } // ordre mélangé mais toujours le même
+	sort.Slice(c, func(a, b int) bool { return h(c[a].Name) < h(c[b].Name) })
+	for _, t := range c {
+		u := t.Usage[0]
+		if need[u] <= r.total[u]*9/10 {
+			continue
+		}
+		if o := r.other(t.Cat, t.Usage); len(o) > 0 {
+			places[strings.ToLower(t.Name)] = o
+			need[u] -= want(t)
+			l = append(l, t.Name)
+		}
+	}
+	return l
+}
+
 var placeFR = map[string]string{"Town": "les villes", "Village": "les villages", "Hunting": "les camps de chasse", "Farm": "les fermes", "Industrial": "les zones industrielles", "Military": "militaires", "Police": "de police", "Prison": "de prison"}
 
 // rewriteTypes change des blocs <type>. Nos propres fichiers sont modifiés sur place ;
@@ -290,6 +330,12 @@ func (s *Scanner) mapIssues(c *Check) {
 				continue
 			}
 			if t.Cat == "lootdispatch" && r.usable && !r.proxy[strings.ToLower(it.Name)] {
+				if path.Dir(t.File) == "db" { // réglage d'origine de DayZ : ces pièces ne viennent qu'avec leur véhicule
+					it.State = "off"
+					g.Want--
+					g.Absent--
+					continue
+				}
 				it.State = "cale"
 				stuck = append(stuck, it.Name)
 				continue
@@ -310,9 +356,25 @@ func (s *Scanner) mapIssues(c *Check) {
 			}
 		}
 	}
+	// Les pièces dans le même cas mais présentes aujourd'hui (montées sur un véhicule) manqueraient demain : on règle tout d'un coup.
+	if len(stuck) > 0 {
+		in := map[string]bool{}
+		for _, n := range stuck {
+			in[strings.ToLower(n)] = true
+		}
+		for k, t := range s.types {
+			if t.Cat == "lootdispatch" && t.Nominal > 0 && !in[k] && !r.proxy[k] && !s.unknown[k] && path.Dir(t.File) != "db" {
+				stuck = append(stuck, t.Name)
+			}
+		}
+	}
+	absent := len(full)
+	if absent > 0 {
+		full = append(full, s.relieve(r, places, zones)...)
+	}
 	sort.Strings(full)
 	sort.Strings(stuck)
-	if len(full) > 0 {
+	if absent >= 10 { // en dessous, c'est le hasard normal du loot
 		var zs, nums, to []string
 		for _, u := range []string{"Military", "Police", "Prison"} {
 			if zones[u] {
@@ -330,9 +392,13 @@ func (s *Scanner) mapIssues(c *Check) {
 			}
 		}
 		sort.Strings(to)
-		add(&Issue{Sev: "attention", Title: fmt.Sprintf("Plus de place pour %d objets : les zones %s débordent", len(full), strings.Join(zs, " et ")), File: s.m + "/" + s.ownDir(), Items: full, Auto: true,
+		more := "Ceux qui ont déjà trouvé une place ne changent pas."
+		if n := len(full) - absent; n > 0 {
+			more = fmt.Sprintf("L'outil en déplace aussi %d autres du même genre, juste assez pour que ces zones ne débordent plus. Sinon, d'autres objets manqueraient au prochain passage.", n)
+		}
+		add(&Issue{Sev: "attention", Title: fmt.Sprintf("Plus de place pour %d objets : les zones %s débordent", absent, strings.Join(zs, " et ")), File: s.m + "/" + s.ownDir(), Items: full, Auto: true,
 			Why:     "Leurs réglages sont bons, mais le serveur n'a pas trouvé d'endroit libre où les poser. " + strings.Join(nums, ". ") + ". Plus tu ajoutes de mods d'armes, plus ils se battent pour les mêmes places.",
-			How:     "Autoriser ces objets à apparaître aussi ailleurs. Ils gardent leur rareté et leur région : un objet réservé au nord reste au nord. Ceux qui ont déjà trouvé une place ne changent pas.",
+			How:     "Autoriser ces objets à apparaître aussi ailleurs. Ils gardent leur rareté et leur région : un objet réservé au nord reste au nord. " + more,
 			FixText: "Leur ouvrir aussi " + strings.Join(to, ", ") + ", sans toucher aux fichiers d'origine de DayZ.",
 			multi: s.rewriteTypes(full, func(d *Doc, t *Node) []edit {
 				return []edit{d.afterUsage(t, places[strings.ToLower(t.Attrs["name"])])}
