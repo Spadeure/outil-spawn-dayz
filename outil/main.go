@@ -28,7 +28,7 @@ import (
 	"time"
 )
 
-const version = "0.7.0"
+const version = "0.8.0"
 
 //go:embed ui.html
 var ui []byte
@@ -44,16 +44,17 @@ type Config struct {
 }
 
 type App struct {
-	mu    sync.Mutex // une seule opération serveur à la fois
-	fs    FS
-	pass  string
-	cfg   Config
-	dir   string
-	cache map[string]*File
-	scan  *Scanner
-	check *Check // dernière vérification sur la carte
-	want  string
-	hist  []string
+	mu     sync.Mutex // une seule opération serveur à la fois
+	fs     FS
+	pass   string
+	cfg    Config
+	dir    string
+	cache  map[string]*File
+	scan   *Scanner
+	shared *Shared
+	check  *Check // dernière vérification sur la carte
+	want   string
+	hist   []string
 
 	smu  sync.Mutex
 	subs map[chan string]bool
@@ -116,6 +117,10 @@ func (a *App) rescan() error {
 	if a.scan != nil && a.scan.lib != nil {
 		s.lib, s.meshes = a.scan.lib, a.scan.meshes
 	}
+	if a.shared == nil {
+		a.shared = &Shared{dir: a.dir}
+	}
+	s.shared = a.shared
 	had := a.check != nil
 	a.scan, a.check = s, nil
 	if had {
@@ -368,6 +373,8 @@ func (a *App) state() map[string]any {
 type req struct {
 	Host, User, Pass, ID, Mission, Q, Filter, Path, Text, Orig string
 	Port, N                                                    int
+	Pos                                                        [][2]float32
+	X, Z                                                       float32
 	NewKey, On                                                 bool
 	Opts                                                       Choice
 	Names                                                      []string
@@ -574,6 +581,42 @@ func (a *App) handle(op string, q req) (any, error) {
 			return st, nil
 		}
 	}
+	switch op {
+	case "lieux":
+		if err := a.alive(); err != nil {
+			return nil, err
+		}
+		t, err := a.scan.terrain()
+		if err != nil {
+			return nil, err
+		}
+		if a.shared.terrImg == "" {
+			a.say("Dessin de la carte")
+			a.shared.terrImg = t.draw(1536)
+		}
+		r := map[string]any{"places": a.scan.places(a.check), "size": t.Size}
+		if q.On {
+			r["img"] = a.shared.terrImg
+		}
+		return r, nil
+	case "chercher":
+		if err := a.alive(); err != nil {
+			return nil, err
+		}
+		return a.scan.spotsFor(q.Q, min(max(q.N, 1), 60))
+	case "juger":
+		t, err := a.scan.terrain()
+		if err != nil {
+			return nil, err
+		}
+		s := t.judge(pt{q.X, q.Z}, rules[ruleOf(q.Q)])
+		if f := a.scan.load(a.scan.m + "/cfgeventspawns.xml"); s.OK && f != nil {
+			if used, _, _ := a.scan.spawnPoints(f.Doc, q.Q); !farFrom(pt{q.X, q.Z}, used, 60) {
+				s.OK, s.Why = false, "un autre emplacement est juste à côté"
+			}
+		}
+		return s, nil
+	}
 	if op == "restarted" {
 		a.cfg.Pend = false
 		a.saveCfg()
@@ -681,6 +724,32 @@ func (a *App) handle(op string, q req) (any, error) {
 		msg = fmt.Sprintf("Sauvegarde restaurée : %d fichier(s) remis en place. Redémarre ton serveur DayZ.", n)
 		if n == 0 {
 			msg = "Rien à restaurer : les fichiers sont déjà identiques à cette sauvegarde."
+		}
+	case "poser", "oter":
+		label := ""
+		for _, v := range a.scan.rep.Vehicles {
+			if v.Event == q.Q {
+				label = v.Label
+			}
+		}
+		if label == "" || len(q.Pos) == 0 || len(q.Pos) > 200 {
+			return nil, errors.New("Choisis un véhicule et au moins un emplacement.")
+		}
+		var l []pt
+		for _, p := range q.Pos {
+			l = append(l, pt{p[0], p[1]})
+		}
+		fn := addSpots(q.Q, l, nil)
+		msg = fmt.Sprintf("%s pour « %s ». Redémarre ton serveur DayZ pour que ça compte.", num(len(l), "emplacement ajouté", "emplacements ajoutés"), label)
+		if op == "oter" {
+			fn = addSpots(q.Q, nil, func(p pt) bool { return !farFrom(p, l, .6) })
+			msg = fmt.Sprintf("%s pour « %s ». Redémarre ton serveur DayZ pour que ça compte.", num(len(l), "emplacement retiré", "emplacements retirés"), label)
+		}
+		if _, err := a.backup("Avant : emplacements de " + label); err != nil {
+			return nil, fmt.Errorf("Je n'ai rien modifié, car la sauvegarde a échoué : %w", err)
+		}
+		if err := a.applyOne(&Issue{File: a.scan.m + "/cfgeventspawns.xml", fix: fn}, 0); err != nil {
+			return nil, err
 		}
 	case "backup":
 		if _, err := a.backup("Sauvegarde manuelle"); err != nil {

@@ -119,6 +119,14 @@ func (e *event) num(k string) (int, bool) {
 	return n, err == nil
 }
 
+// Shared garde ce qui coûte cher à lire, d'une analyse à l'autre.
+type Shared struct {
+	dir      string
+	terr     *Terrain
+	terrName string
+	terrImg  string
+}
+
 type Scanner struct {
 	fs       FS
 	cache    map[string]*File
@@ -134,6 +142,7 @@ type Scanner struct {
 	offTried bool
 	unknown  map[string]bool
 	lib      *Lib
+	shared   *Shared
 	spMemo   map[string]bool // objets ayant déjà un équipement, pour cette analyse
 	meshes   map[string]*Mesh
 	setups   []int               // « classes setuped », un nombre par fichier d'équipement

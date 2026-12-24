@@ -8,6 +8,7 @@ Un outil Lunarkade, pour les serveurs DayZ. Outil Windows gratuit et en françai
 - Explique chaque problème et le corrige, avec une sauvegarde avant
 - Lit les mods installés et crée les réglages manquants
 - Compte ce qui est vraiment posé sur la carte
+- Affiche la carte et trouve de nouveaux emplacements plats et dégagés pour les véhicules
 - Montre les objets en 3D
 
 **Télécharger :** ouvre [la page de téléchargement](../../tree/telechargement) et clique sur le lien. Ensuite, l'outil annonce lui-même les nouvelles versions.
