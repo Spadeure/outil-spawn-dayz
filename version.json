@@ -1,7 +1,7 @@
 {
- "version": "0.7.0",
- "nouveautes": "- L'outil s'appelle maintenant Lunarkade Loot, avec une nouvelle icône.\n- Tes réglages et tes sauvegardes sont repris tout seuls. L'ancien dossier reste en place.\n- Les nouveaux fichiers créés sur ton serveur commencent par « lunarkade_ ». Les anciens gardent leur nom et marchent toujours.",
- "fichier": "OutilSpawnDayZ-0.7.0.exe",
- "sha256": "edd8066898de73fe1c973a8bcf7edb7c09439a98cdc076ee66494359febcc58c",
- "taille": 10042880
+ "version": "0.8.0",
+ "nouveautes": "- Nouvel onglet « Emplacements » : la carte complète avec son relief, ses forêts, ses routes et tous les emplacements de tes véhicules.\n- L'outil crée de nouveaux emplacements lui-même : plats, dégagés, loin de ceux qui servent déjà au jeu ou aux mods. Tu peux aussi cliquer sur la carte pour les choisir.\n- Les hélicoptères ne reprennent plus les endroits des hélicoptères écrasés. Si c'était déjà fait, l'outil propose de les remplacer.\n- Nouveau logo.",
+ "fichier": "OutilSpawnDayZ-0.8.0.exe",
+ "sha256": "f032ddd8c46a0a145a2bc7f10fe89339c8ac2e630dbe87c1404b582557fe7d53",
+ "taille": 10319872
 }
