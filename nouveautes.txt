@@ -1,2 +1,2 @@
-Moins de copies, plus de variété : l'outil limite les objets présents en trop d'exemplaires dans les zones pleines.
-Véhicules : une ou deux couleurs par modèle, pour laisser la place aux modèles qui n'apparaissent pas.
+Page « Mods » : les couleurs de véhicules laissées de côté exprès ne sont plus proposées comme manquantes.
+Un nouveau modèle peut maintenant s'ajouter à un groupe de véhicules qui existe déjà.

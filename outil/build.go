@@ -319,6 +319,7 @@ type ModItem struct {
 	Author bool   `json:"author"` // réglage fourni par l'auteur
 	Naked  bool   `json:"naked"`  // arme ou véhicule sans équipement prévu
 	Event  bool   `json:"event"`  // véhicule déjà dans un événement
+	Alt    string `json:"alt"`    // couleur laissée de côté : ce modèle apparaît déjà dans une autre
 }
 
 type ModInfo struct {
@@ -371,6 +372,33 @@ func (s *Scanner) modItems(m *Mod) []ModItem {
 		it.Naked = (it.Kind == "arme" || isVehKind[it.Kind]) && !sp[k] && s.lib.equips(n)
 		o = append(o, it)
 	}
+	var vs []string
+	for _, e := range s.events {
+		for _, k := range e.kids {
+			vs = append(vs, k.typ)
+		}
+	}
+	sort.Strings(vs)
+	n := len(vs)
+	for _, i := range o {
+		if isVehKind[i.Kind] && !i.Event && i.Decl {
+			vs = append(vs, i.Name)
+		}
+	}
+	if len(vs) == n {
+		return o
+	}
+	fam, has := s.families(vs), map[string]string{}
+	for _, v := range vs[:n] {
+		if f := fam[strings.ToLower(v)]; has[f] == "" {
+			has[f] = v
+		}
+	}
+	for j := range o {
+		if i := &o[j]; isVehKind[i.Kind] && !i.Event && i.Decl {
+			i.Alt = has[fam[strings.ToLower(i.Name)]]
+		}
+	}
 	return o
 }
 
@@ -392,7 +420,7 @@ func (s *Scanner) modInfo(m *Mod, isNew bool) ModInfo {
 		if x.Naked {
 			i.Naked++
 		}
-		if isVehKind[x.Kind] && !x.Event {
+		if isVehKind[x.Kind] && !x.Event && x.Alt == "" {
 			i.VehOut++
 		}
 	}
@@ -419,6 +447,34 @@ func (s *Scanner) folderFor(m *Mod) string {
 		return best
 	}
 	return m.Slug + "_ce"
+}
+
+// joinEvents ajoute des modèles aux groupes de véhicules d'un fichier déjà créé.
+func joinEvents(old, add []byte) ([]byte, error) {
+	d, x := parseDoc(old), parseDoc(add)
+	if !d.ok() || !x.ok() {
+		return nil, errors.New("fichier mal écrit")
+	}
+	by := map[string]*Node{}
+	for _, e := range d.all("event") {
+		by[e.Attrs["name"]] = e
+	}
+	var ed []edit
+	for _, e := range x.all("event") {
+		o, k := by[e.Attrs["name"]], e.kid("children")
+		if k == nil {
+			continue
+		}
+		if o == nil || o.kid("children") == nil {
+			return nil, errors.New("le groupe " + e.Attrs["name"] + " n'y est pas, je préfère ne rien modifier. Envoie un export à Claude")
+		}
+		t := ""
+		for _, c := range k.kids("child") {
+			t += "            " + string(x.Data[c.Start:c.End]) + "\n"
+		}
+		ed = append(ed, d.appendTo(o.kid("children"), t))
+	}
+	return splice(old, ed), nil
 }
 
 // buildMod prépare tous les fichiers d'un mod, sans rien écrire.
@@ -502,7 +558,7 @@ func (s *Scanner) buildMod(get getter, m *Mod, ch Choice, only map[string]bool) 
 				ns++
 			}
 		}
-		if isVehKind[i.Kind] && !i.Event {
+		if isVehKind[i.Kind] && !i.Event && i.Alt == "" {
 			veh = append(veh, i.Name)
 		}
 	}
@@ -561,7 +617,11 @@ func (s *Scanner) buildMod(get getter, m *Mod, ch Choice, only map[string]bool) 
 		} else {
 			p := dir + "/" + s.ownName(dir, m.Slug+"_events.xml")
 			if old, e := get(p); e == nil && len(old) > 0 {
-				return nil, nil, nil, errors.New("les véhicules de ce mod ont déjà un fichier d'événements (" + path.Base(p) + ") ; restaure une sauvegarde pour recommencer")
+				nw, e := joinEvents(old, evx)
+				if e != nil {
+					return nil, nil, nil, fmt.Errorf("%s : %w", path.Base(p), e)
+				}
+				evx, spx = nw, sb // les groupes existent déjà, avec leurs positions
 			}
 			out[p] = evx
 			nb, e := declare(cb, folder, path.Base(p), "events")
@@ -571,9 +631,14 @@ func (s *Scanner) buildMod(get getter, m *Mod, ch Choice, only map[string]bool) 
 			if nb != nil {
 				cb, changed = nb, true
 			}
-			out[s.m+"/cfgeventspawns.xml"] = spx
-			order = append(order, s.m+"/cfgeventspawns.xml", p)
-			notes = append(notes, fmt.Sprintf("%d modèle(s) de véhicules, %d au total sur la carte", len(kept), ch.Vehicles))
+			if string(spx) != string(sb) {
+				out[s.m+"/cfgeventspawns.xml"] = spx
+				order = append(order, s.m+"/cfgeventspawns.xml")
+				notes = append(notes, fmt.Sprintf("%d modèle(s) de véhicules, %d au total sur la carte", len(kept), ch.Vehicles))
+			} else {
+				notes = append(notes, fmt.Sprintf("%d modèle(s) ajouté(s) aux groupes de véhicules existants, sans changer le nombre total", len(kept)))
+			}
+			order = append(order, p)
 		}
 	}
 	if len(out) == 0 {
