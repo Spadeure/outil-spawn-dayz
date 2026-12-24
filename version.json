@@ -1,7 +1,7 @@
 {
- "version": "0.13.0",
- "nouveautes": "Les mêmes objets ne reviennent plus à chaque analyse : l'outil se souvient de ce que ton serveur refuse et ne propose plus de le rajouter.\nMénage automatique : après chaque correction, l'outil retire de ses fichiers les doublons, les anciens réglages et les objets refusés.\n« Trop de couleurs » n'ajoute plus de véhicules à chaque passage.",
- "fichier": "OutilSpawnDayZ-0.13.0.exe",
- "sha256": "88a03fb78da2dc065139196bb498d4a66702f9ef3d3af42a1c8ae6bcabc173a0",
+ "version": "0.13.1",
+ "nouveautes": "Correction du message rouge « Cannot read properties of null » qui apparaissait quand il n'y avait plus aucun problème.",
+ "fichier": "OutilSpawnDayZ-0.13.1.exe",
+ "sha256": "25135db8e23c7a5760d38428e842e0e6ea9c6bd485241f8c18803d53e0c52165",
  "taille": 10539520
 }
