@@ -1,7 +1,7 @@
 {
- "version": "0.13.1",
- "nouveautes": "Correction du message rouge « Cannot read properties of null » qui apparaissait quand il n'y avait plus aucun problème.",
- "fichier": "OutilSpawnDayZ-0.13.1.exe",
- "sha256": "25135db8e23c7a5760d38428e842e0e6ea9c6bd485241f8c18803d53e0c52165",
- "taille": 10539520
+ "version": "0.14.0",
+ "nouveautes": "Le bouton « Ménage » met de côté les objets qui ne sont pas du vrai loot (housses de véhicules, coffres de quête, constructions déjà posées) et retire les pièces que DayZ ignore. Les objets cassés dans leur mod sont mieux repérés. Nouveau : l'outil propose de retirer les véhicules qu'une ancienne version avait ajoutés en trop.",
+ "fichier": "OutilSpawnDayZ-0.14.0.exe",
+ "sha256": "484188109e06a07ff5668e18d916ca865f797c955ed6fe96766d7c7d2df43f87",
+ "taille": 10572288
 }
