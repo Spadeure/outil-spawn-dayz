@@ -1,6 +1,6 @@
 package main
 
-// Outil Spawn DayZ : petit serveur web local (127.0.0.1) affiché dans une fenêtre.
+// Lunarkade Loot : petit serveur web local (127.0.0.1) affiché dans une fenêtre.
 
 import (
 	"archive/zip"
@@ -28,7 +28,7 @@ import (
 	"time"
 )
 
-const version = "0.6.1"
+const version = "0.7.0"
 
 //go:embed ui.html
 var ui []byte
@@ -362,7 +362,7 @@ func (a *App) restore(id string) (int, error) {
 }
 
 func (a *App) state() map[string]any {
-	return map[string]any{"report": a.scan.rep, "check": a.check, "backups": a.backups(), "pend": a.cfg.Pend, "host": a.cfg.Host}
+	return map[string]any{"report": a.scan.rep, "check": a.check, "own": a.scan.ownDir(), "backups": a.backups(), "pend": a.cfg.Pend, "host": a.cfg.Host}
 }
 
 type req struct {
@@ -770,11 +770,12 @@ func main() {
 	if err != nil {
 		base = "."
 	}
-	if v := os.Getenv("STRYX_DIR"); v != "" {
+	if v := os.Getenv("LOOT_DIR"); v != "" {
 		base = v
 	}
-	a := &App{dir: filepath.Join(base, "StryxDoctor"), cache: map[string]*File{}, subs: map[chan string]bool{}}
-	if v := os.Getenv("STRYX_OFFICIAL"); v != "" {
+	moved := takeOver(filepath.Join(base, "StryxDoctor"), filepath.Join(base, "Lunarkade Loot"))
+	a := &App{dir: filepath.Join(base, "Lunarkade Loot"), cache: map[string]*File{}, subs: map[chan string]bool{}}
+	if v := os.Getenv("LOOT_OFFICIAL"); v != "" {
 		offBase = v
 	}
 	go cleanOld()
@@ -794,6 +795,10 @@ func main() {
 	if a.cfg.Port == 0 {
 		a.cfg.Port = 2022
 	}
+	if moved != "" {
+		a.note(moved)
+	}
+	a.fixMade(filepath.Join(base, "StryxDoctor"))
 	rb := make([]byte, 16)
 	rand.Read(rb)
 	token := hex.EncodeToString(rb)

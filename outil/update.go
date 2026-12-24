@@ -26,7 +26,9 @@ var (
 	updDL = "https://raw.githubusercontent.com/Spadeure/outil-spawn-dayz/telechargement/"
 )
 
-var reUpdFile = regexp.MustCompile(`^OutilSpawnDayZ-[0-9.]+\.exe$`)
+// « OutilSpawnDayZ » et le nom du dépôt sont les anciens noms techniques : les versions 0.6.0 et 0.6.1
+// ne cherchent que ceux-là. Ne pas les changer.
+var reUpdFile = regexp.MustCompile(`^(OutilSpawnDayZ|LunarkadeLoot)-[0-9.]+\.exe$`)
 
 type release struct {
 	Version string `json:"version"`
@@ -56,7 +58,7 @@ func newer(a, b string) bool { // a plus récente que b
 
 func lastRelease() (*release, error) {
 	q, _ := http.NewRequest("GET", updDL+"version.json", nil)
-	q.Header.Set("User-Agent", "OutilSpawnDayZ/"+version)
+	q.Header.Set("User-Agent", "LunarkadeLoot/"+version)
 	r, err := (&http.Client{Timeout: 12 * time.Second}).Do(q)
 	if err != nil {
 		return nil, errors.New("Impossible de joindre GitHub. Vérifie ta connexion Internet.")

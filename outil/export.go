@@ -61,7 +61,7 @@ func (a *App) export() (string, error) {
 		}
 	}
 	var t strings.Builder
-	fmt.Fprintf(&t, "OUTIL SPAWN DAYZ %s, export du %s, %s\r\n", version, time.Now().Format("02/01/2006 15:04"), runtime.GOOS)
+	fmt.Fprintf(&t, "LUNARKADE LOOT %s, export du %s, %s\r\n", version, time.Now().Format("02/01/2006 15:04"), runtime.GOOS)
 	if a.scan == nil {
 		t.WriteString("\r\nAucune analyse : la connexion n'a pas abouti.\r\n")
 	} else {
@@ -133,12 +133,12 @@ func (a *App) export() (string, error) {
 		return "", zerr
 	}
 	home, _ := os.UserHomeDir()
-	name := "Outil_Spawn_DayZ_export_" + time.Now().Format("2006-01-02_15-04-05") + ".zip"
+	name := "Lunarkade_Loot_export_" + time.Now().Format("2006-01-02_15-04-05") + ".zip"
 	for _, base := range []string{filepath.Join(home, "Downloads"), filepath.Join(home, "Desktop"), a.dir} {
 		if st, err := os.Stat(base); err != nil || !st.IsDir() {
 			continue
 		}
-		d := filepath.Join(base, "Outil Spawn DayZ")
+		d := filepath.Join(base, "Lunarkade Loot")
 		if os.MkdirAll(d, 0o755) != nil {
 			continue
 		}

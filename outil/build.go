@@ -517,7 +517,7 @@ func (s *Scanner) buildMod(get getter, m *Mod, ch Choice, only map[string]bool) 
 	changed := false
 	put := func(name, root, typ, body string) error {
 		p := dir + "/" + name
-		full := head + "<!-- " + strings.ReplaceAll(m.Name, "--", "-") + " : cree par Outil Spawn DayZ -->\n<" + root + ">\n" + body + "</" + root + ">\n"
+		full := head + "<!-- " + strings.ReplaceAll(m.Name, "--", "-") + " : cree par Lunarkade Loot -->\n<" + root + ">\n" + body + "</" + root + ">\n"
 		if old, e := get(p); e == nil && len(old) > 0 { // déjà créé une première fois : on complète
 			d := parseDoc(old)
 			if !d.ok() {
@@ -537,13 +537,13 @@ func (s *Scanner) buildMod(get getter, m *Mod, ch Choice, only map[string]bool) 
 		return nil
 	}
 	if nt > 0 {
-		if err := put("stryx_"+m.Slug+"_types.xml", "types", "types", ty.String()); err != nil {
+		if err := put(s.ownName(dir, m.Slug+"_types.xml"), "types", "types", ty.String()); err != nil {
 			return nil, nil, nil, err
 		}
 		notes = append(notes, fmt.Sprintf("%s à déclarer, soit environ %d à trouver sur la carte", objs(nt), placed))
 	}
 	if ns > 0 {
-		if err := put("stryx_"+m.Slug+"_spawnabletypes.xml", "spawnabletypes", "spawnabletypes", sp.String()); err != nil {
+		if err := put(s.ownName(dir, m.Slug+"_spawnabletypes.xml"), "spawnabletypes", "spawnabletypes", sp.String()); err != nil {
 			return nil, nil, nil, err
 		}
 		notes = append(notes, fmt.Sprintf("équipement de %d arme(s) ou véhicule(s)", ns))
@@ -559,7 +559,7 @@ func (s *Scanner) buildMod(get getter, m *Mod, ch Choice, only map[string]bool) 
 		if err != nil {
 			notes = append(notes, "véhicules non placés : "+err.Error())
 		} else {
-			p := dir + "/stryx_" + m.Slug + "_events.xml"
+			p := dir + "/" + s.ownName(dir, m.Slug+"_events.xml")
 			if old, e := get(p); e == nil && len(old) > 0 {
 				return nil, nil, nil, errors.New("les véhicules de ce mod ont déjà un fichier d'événements (" + path.Base(p) + ") ; restaure une sauvegarde pour recommencer")
 			}
@@ -686,7 +686,23 @@ func (s *Scanner) piece(name string) (*Piece, error) {
 	return p, nil
 }
 
-const ownFolder = "stryx_ce"
+// Jusqu'à la 0.6.1, nos fichiers commençaient par « stryx_ ». Ceux qui existent gardent leur nom,
+// sinon le même réglage serait écrit deux fois ; les nouveaux commencent par « lunarkade_ ».
+const ownPrefix, oldPrefix = "lunarkade_", "stryx_"
+
+func (s *Scanner) ownName(dir, rest string) string {
+	if ok, _, _ := s.find(dir, oldPrefix+rest); ok {
+		return oldPrefix + rest
+	}
+	return ownPrefix + rest
+}
+
+func (s *Scanner) ownDir() string {
+	if ok, _, i := s.find(s.m, oldPrefix+"ce"); ok || i.Dir {
+		return oldPrefix + "ce"
+	}
+	return ownPrefix + "ce"
+}
 
 func (s *Scanner) buildPiece(get getter, p *Piece) (map[string][]byte, []string, error) {
 	if s.lib == nil || s.lib.sec(p.Name) == "" {
@@ -708,10 +724,10 @@ func (s *Scanner) buildPiece(get getter, p *Piece) (map[string][]byte, []string,
 	var order []string
 	changed := false
 	put := func(file, root, typ, block string) error {
-		fp := s.m + "/" + ownFolder + "/" + file
+		fp := s.m + "/" + s.ownDir() + "/" + file
 		old, e := get(fp)
 		if e != nil || len(old) == 0 {
-			old = []byte("<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\"?>\n<!-- Reglages faits dans l'atelier de Outil Spawn DayZ -->\n<" + root + ">\n</" + root + ">\n")
+			old = []byte("<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\"?>\n<!-- Reglages faits dans l'atelier de Lunarkade Loot -->\n<" + root + ">\n</" + root + ">\n")
 		}
 		d := parseDoc(old)
 		if !d.ok() {
@@ -726,7 +742,7 @@ func (s *Scanner) buildPiece(get getter, p *Piece) (map[string][]byte, []string,
 		ed = append(ed, d.appendTo(d.Roots[0], block))
 		out[fp] = splice(old, ed)
 		order = append(order, fp)
-		nb, e := declare(cb, ownFolder, file, typ)
+		nb, e := declare(cb, s.ownDir(), file, typ)
 		if e == nil && nb != nil {
 			cb, changed = nb, true
 		}

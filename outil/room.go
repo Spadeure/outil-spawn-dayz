@@ -142,7 +142,7 @@ func (s *Scanner) rewriteTypes(names []string, change func(d *Doc, t *Node) []ed
 			if !d.ok() {
 				return nil, nil, errors.New(path.Base(f) + " est mal écrit")
 			}
-			own := strings.HasPrefix(path.Base(f), "stryx_") || path.Dir(f) == ownFolder
+			own := strings.HasPrefix(path.Base(f), ownPrefix) || strings.HasPrefix(path.Base(f), oldPrefix) || path.Dir(f) == s.ownDir()
 			last := map[string]*Node{}
 			for _, t := range d.all("type") {
 				if k := strings.ToLower(t.Attrs["name"]); byFile[f][k] {
@@ -174,11 +174,11 @@ func (s *Scanner) rewriteTypes(names []string, change func(d *Doc, t *Node) []ed
 			}
 		}
 		if copies.Len() > 0 {
-			const file = "stryx_lieux_types.xml"
-			p := s.m + "/" + ownFolder + "/" + file
+			file := s.ownName(s.m+"/"+s.ownDir(), "lieux_types.xml")
+			p := s.m + "/" + s.ownDir() + "/" + file
 			old, err := get(p)
 			if err != nil || len(old) == 0 {
-				old = []byte("<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\"?>\n<!-- Lieux elargis par Outil Spawn DayZ -->\n<types>\n</types>\n")
+				old = []byte("<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\"?>\n<!-- Lieux elargis par Lunarkade Loot -->\n<types>\n</types>\n")
 			}
 			if o := out[p]; o != nil {
 				old = o
@@ -201,7 +201,7 @@ func (s *Scanner) rewriteTypes(names []string, change func(d *Doc, t *Node) []ed
 			if err != nil {
 				return nil, nil, err
 			}
-			nb, err := declare(cb, ownFolder, file, "types")
+			nb, err := declare(cb, s.ownDir(), file, "types")
 			if err != nil {
 				return nil, nil, err
 			}
@@ -329,7 +329,7 @@ func (s *Scanner) mapIssues(c *Check) {
 			}
 		}
 		sort.Strings(to)
-		add(&Issue{Sev: "attention", Title: fmt.Sprintf("Plus de place pour %d objets : les zones %s débordent", len(full), strings.Join(zs, " et ")), File: s.m + "/" + ownFolder, Items: full, Auto: true,
+		add(&Issue{Sev: "attention", Title: fmt.Sprintf("Plus de place pour %d objets : les zones %s débordent", len(full), strings.Join(zs, " et ")), File: s.m + "/" + s.ownDir(), Items: full, Auto: true,
 			Why:     "Leurs réglages sont bons, mais le serveur n'a pas trouvé d'endroit libre où les poser. " + strings.Join(nums, ". ") + ". Plus tu ajoutes de mods d'armes, plus ils se battent pour les mêmes places.",
 			How:     "Autoriser ces objets à apparaître aussi ailleurs. Ils gardent leur rareté et leur région : un objet réservé au nord reste au nord. Ceux qui ont déjà trouvé une place ne changent pas.",
 			FixText: "Leur ouvrir aussi " + strings.Join(to, ", ") + ", sans toucher aux fichiers d'origine de DayZ.",

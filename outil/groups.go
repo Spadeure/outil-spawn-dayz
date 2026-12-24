@@ -195,7 +195,7 @@ func (s *Scanner) vehicleEvents(sb []byte, safe string, models []string, total i
 		return nil, nil, nil, notes, errors.New("aucun véhicule à placer : soit le serveur ne connaît pas ces modèles, soit je ne trouve aucune position à réutiliser")
 	}
 	var ev, ps strings.Builder
-	ev.WriteString("<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\"?>\n<!-- Cree par Outil Spawn DayZ -->\n<events>\n")
+	ev.WriteString("<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\"?>\n<!-- Cree par Lunarkade Loot -->\n<events>\n")
 	var ed []edit
 	for _, g := range groups {
 		if len(g.list) == 0 {
@@ -241,7 +241,7 @@ func (s *Scanner) regroup(get getter, fp, mod string, models []string, total int
 		}
 	}
 	var sp strings.Builder
-	sp.WriteString("<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\"?>\n<!-- Pieces des vehicules, cree par Outil Spawn DayZ -->\n<spawnabletypes>\n")
+	sp.WriteString("<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\"?>\n<!-- Pieces des vehicules, cree par Lunarkade Loot -->\n<spawnabletypes>\n")
 	np := 0
 	for _, m := range kept {
 		b := s.partsFor(m)
@@ -258,7 +258,7 @@ func (s *Scanner) regroup(get getter, fp, mod string, models []string, total int
 	sp.WriteString("</spawnabletypes>\n")
 	folder := path.Dir(fp)
 	if np > 0 && folder != s.m+"/db" {
-		pf := folder + "/stryx_pieces_vehicules.xml"
+		pf := folder + "/" + s.ownName(folder, "pieces_vehicules.xml")
 		out[pf] = []byte(sp.String())
 		order = append(order, pf)
 		cb, err := get(core)

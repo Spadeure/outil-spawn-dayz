@@ -1,10 +1,11 @@
-# REPRISE — Outil Spawn DayZ
-État au 24 décembre 2026, 2 h 00. Seul fichier à lire pour reprendre. Ce dépôt est public : aucune information personnelle ici.
+# REPRISE — Lunarkade Loot
+État au 24 décembre 2026, 2 h 15. Seul fichier à lire pour reprendre. Ce dépôt est public : aucune information personnelle ici.
 
 ## But
-Outil Windows, en français et simple, qui répare le spawn (véhicules, armes, objets) d'un serveur DayZ Expansion hébergé sur Pelican. Claude écrit tout ; l'auteur installe, teste et renvoie un export. Nom provisoire, à changer plus tard (l'ancien, Stryx Doctor, est abandonné pour une question de marque).
+Outil Windows, en français et simple, qui répare le spawn (véhicules, armes, objets) d'un serveur DayZ Expansion hébergé sur Pelican. Claude écrit tout ; l'auteur installe, teste et renvoie un export. Nom définitif : Lunarkade Loot (anciens noms : Stryx Doctor, puis Outil Spawn DayZ). « DayZ » seulement dans les descriptions.
 
 ## Où on en est
+- Version 0.7.0 : nouveau nom et nouvelle icône ; `move.go` reprend l'ancien dossier de réglages `StryxDoctor`. Passage 0.6.0 et 0.6.1 vers 0.7.0 testé sous Linux (`tests/migration.py`).
 - Version 0.6.1 : `room.go` calcule la place libre (mapgroupproto et mapgrouppos) et transforme les résultats de la carte en problèmes corrigeables. Constat sur le serveur de l'auteur : véhicules tous apparus, environ 1 000 armes absentes car 5 900 objets visent les seules zones militaires (1 850 places), 193 pièces en « lootdispatch » impossibles à poser. Effet en jeu des corrections pas encore vérifié.
 - Version 0.6.0 : mise à jour automatique depuis la branche `telechargement` de ce dépôt (`update.go`). Le remplacement est testé sous Linux, pas encore sous Windows.
 - 0.5.0 : onglet « Sur la carte ». Lecture vérifiée sur les versions 0x25 et 0x27.
@@ -15,7 +16,7 @@ Lire l'export d'après correction et redémarrage : `carte.json`, les états « 
 
 ## Interdits et choix définitifs
 - Ne jamais modifier les fichiers d'origine de DayZ, sauf la déclaration dans `cfgeconomycore.xml` et les positions dans `cfgeventspawns.xml`.
-- Garder le préfixe `stryx_`, le dossier `stryx_ce` et le dossier de réglages `StryxDoctor` : des fichiers existent déjà avec ces noms.
+- Anciens noms techniques à garder : le dépôt `outil-spawn-dayz` et le fichier `OutilSpawnDayZ-X.Y.Z.exe` (les vieilles versions ne cherchent que ça), et les fichiers `stryx_…` déjà sur un serveur (`ownName` et `ownDir` dans `build.go`). Les nouveaux fichiers commencent par `lunarkade_`.
 - Toujours sauvegarder avant d'écrire. Mot de passe jamais enregistré.
 - Un modèle 3D cassé n'est pas réparé : l'objet est mis de côté.
 - Ne pas recopier de code GPL (dayzmake).

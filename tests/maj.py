@@ -7,7 +7,7 @@ class Q(http.server.SimpleHTTPRequestHandler):
 srv=http.server.ThreadingHTTPServer(('127.0.0.1',8099),functools.partial(Q,directory=W));threading.Thread(target=srv.serve_forever,daemon=True).start()
 b=open(W+'/OutilSpawnDayZ-0.6.0.exe','rb').read()
 def pub(d):json.dump({'version':'0.6.0','nouveautes':"- Premier changement\n- Deuxième changement",'fichier':'OutilSpawnDayZ-0.6.0.exe','sha256':d,'taille':len(b)},open(W+'/version.json','w'))
-e={**os.environ,'STRYX_DIR':'/tmp/up/cfg','no_proxy':'127.0.0.1','NO_PROXY':'127.0.0.1'}
+e={**os.environ,'LOOT_DIR':'/tmp/up/cfg','no_proxy':'127.0.0.1','NO_PROXY':'127.0.0.1'}
 out=open('/tmp/up/out','w+');h=lambda:hashlib.sha256(open(A,'rb').read()).hexdigest();h0=h()
 pub('0'*64);p=subprocess.Popen([A],stdout=out,env=e);time.sleep(1);u=open('/tmp/up/out').read().split()[0]
 with P() as pw:

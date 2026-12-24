@@ -5,4 +5,4 @@ printf 'name = "RUSForma_vehicles";' > /dev/null
 find /tmp/srv/mpmissions -exec touch -d '1 day ago' {} +
 pkill -x fakesrv; pkill -x doctor; sleep .3; rm -rf /tmp/cfgd /tmp/orig; cp -a --sparse=always /tmp/srv /tmp/orig
 /tmp/fakesrv /tmp/srv & sleep .4
-STRYX_DIR=/tmp/cfgd /tmp/doctor > /tmp/url & sleep .6
+LOOT_DIR=/tmp/cfgd /tmp/doctor > /tmp/url & sleep .6
