@@ -1,7 +1,7 @@
 {
- "version": "0.8.0",
- "nouveautes": "- Nouvel onglet « Emplacements » : la carte complète avec son relief, ses forêts, ses routes et tous les emplacements de tes véhicules.\n- L'outil crée de nouveaux emplacements lui-même : plats, dégagés, loin de ceux qui servent déjà au jeu ou aux mods. Tu peux aussi cliquer sur la carte pour les choisir.\n- Les hélicoptères ne reprennent plus les endroits des hélicoptères écrasés. Si c'était déjà fait, l'outil propose de les remplacer.\n- Nouveau logo.",
- "fichier": "OutilSpawnDayZ-0.8.0.exe",
- "sha256": "f032ddd8c46a0a145a2bc7f10fe89339c8ac2e630dbe87c1404b582557fe7d53",
- "taille": 10319872
+ "version": "0.9.0",
+ "nouveautes": "« Corriger » cherche maintenant lui-même des emplacements libres pour tous les véhicules, et les place.\nIl tient compte de la vraie taille et de l'orientation des bâtiments, murs et rochers. Il évite aussi les bases des joueurs, les marchands et les objets ajoutés.",
+ "fichier": "OutilSpawnDayZ-0.9.0.exe",
+ "sha256": "a8335447dcd72db0c77454dbd38622aae73845eb08344ae2335c28444e4c04d9",
+ "taille": 10359296
 }
