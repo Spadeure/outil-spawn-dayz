@@ -44,6 +44,8 @@ type Issue struct {
 	Items   []string `json:"items"`
 	Edit    bool     `json:"edit"` // proposer l'éditeur
 	Vehicle bool     `json:"vehicle"`
+	Map     bool     `json:"map"` // trouvé en lisant la carte
+	Del     bool     `json:"del"` // le bouton supprime ce fichier
 	Ask     *Ask     `json:"ask"`
 	fix     func([]byte) ([]byte, error)
 	multi   func(getter, int) (map[string][]byte, []string, error) // correction sur plusieurs fichiers
@@ -239,6 +241,7 @@ func onDoc(fn func(*Doc) ([]edit, error)) func([]byte) ([]byte, error) {
 	}
 }
 
+var reCore = regexp.MustCompile(`^core\.\d+$`)
 var reTemplate = regexp.MustCompile(`(?m)^\s*template\s*=\s*"([^"]+)"`)
 var reAmp = regexp.MustCompile(`&([a-zA-Z]+;|#[0-9]+;|#x[0-9a-fA-F]+;)?`)
 
@@ -305,7 +308,7 @@ func (s *Scanner) findMission(want string) error {
 	}
 	if core > 100<<20 {
 		s.add(&Issue{Sev: "conseil", Title: fmt.Sprintf("Un fichier de plantage prend %.1f Go sur ton serveur", float64(core)/1e9), File: "/" + cn,
-			Why: "DayZ a planté un jour et Linux a gardé une copie de sa mémoire. Ce fichier ne sert pas au jeu.", How: "Tu peux le supprimer dans le gestionnaire de fichiers de Pelican pour récupérer la place."})
+			Why: "DayZ a planté un jour et Linux a gardé une copie de sa mémoire. Ce fichier ne sert pas au jeu.", How: "Le supprimer pour récupérer la place.", Del: reCore.MatchString(cn)})
 	}
 	tpl, cfg := "", ""
 	for _, i := range root {

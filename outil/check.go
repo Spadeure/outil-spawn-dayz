@@ -77,6 +77,9 @@ type CheckGroup struct {
 	Absent   int         `json:"absent"`
 	Refused  int         `json:"refused"`
 	Off      int         `json:"off"`
+	Full     int         `json:"full"`  // pas de place libre
+	Stuck    int         `json:"stuck"` // réglage qui empêche de le poser
+	Old      bool        `json:"old"`   // ancienne copie, déjà déclarée ailleurs
 	Sev      string      `json:"sev"`
 }
 
@@ -86,6 +89,7 @@ type Check struct {
 	Groups []*CheckGroup `json:"groups"`
 	Warn   []string      `json:"warn"`
 	Log    bool          `json:"log"`
+	room   *room
 }
 
 func u32(b []byte, o int) int { return int(binary.LittleEndian.Uint32(b[o:])) }
@@ -193,7 +197,7 @@ func (w *World) read(name string, b []byte, known map[uint32]string) *mapFile {
 }
 
 var reStorage = regexp.MustCompile(`^storage_-?\d+$`)
-var reWorld = regexp.MustCompile(`^(dynamic_\d+|building(_\d+)?|vehicles|animals)\.bin$`)
+var reWorld = regexp.MustCompile(`^(dynamic_\d+|vehicles|animals)\.bin$`)
 
 func (s *Scanner) readWorld(known map[uint32]string) (*World, error) {
 	ds, err := s.fs.List(s.m)
@@ -419,7 +423,16 @@ func (s *Scanner) check() *Check {
 			g.Declared = false
 		}
 	}
-	rank := map[string]int{"refuse": 0, "absent": 1, "present": 2, "off": 3}
+	for d := range s.undecl {
+		if g := group(d + "/"); !g.Declared {
+			g.Old = s.oldCopy(d)
+		}
+	}
+	c.room = s.room()
+	if c.Err == "" {
+		s.mapIssues(c)
+	}
+	rank := map[string]int{"refuse": 4, "absent": 2, "cale": 0, "plein": 1, "present": 3, "off": 5}
 	for _, g := range c.Groups {
 		sort.Slice(g.Items, func(a, b int) bool {
 			x, y := g.Items[a], g.Items[b]
@@ -433,7 +446,7 @@ func (s *Scanner) check() *Check {
 		for _, v := range g.Vehicles {
 			noVeh = noVeh || v.State == "absent" || v.State == "refuse"
 		}
-		if g.Absent > 0 || noVeh || len(g.Files) > 0 || g.Refused > 5 && g.Refused*2 > len(g.Items) {
+		if g.Absent+g.Full+g.Stuck > 0 || noVeh || len(g.Files) > 0 || g.Refused > 5 && g.Refused*2 > len(g.Items) {
 			g.Sev = "attention"
 		}
 		for _, l := range g.Loads {
@@ -441,9 +454,33 @@ func (s *Scanner) check() *Check {
 				g.Sev = "ko"
 			}
 		}
-		if !g.Declared || g.Want > 0 && g.Present == 0 && c.Err == "" {
+		if !g.Declared || g.Want > 0 && g.Present == 0 && c.Err == "" && !s.rep.LogStale {
 			g.Sev = "ko"
+		}
+		if g.Old {
+			g.Sev = "off"
 		}
 	}
 	return c
+}
+
+// oldCopy : presque tout le contenu de ce dossier non déclaré l'est déjà ailleurs.
+func (s *Scanner) oldCopy(d string) bool {
+	n, in := 0, 0
+	for p, f := range s.files {
+		if f == nil || path.Dir(p) != s.m+"/"+d {
+			continue
+		}
+		d := f.Doc
+		if o, _ := wrap(f.Data); o != nil {
+			d = parseDoc(o)
+		}
+		for _, t := range d.all("type") {
+			n++
+			if s.types[strings.ToLower(t.Attrs["name"])] != nil {
+				in++
+			}
+		}
+	}
+	return n > 0 && in*10 >= n*9
 }

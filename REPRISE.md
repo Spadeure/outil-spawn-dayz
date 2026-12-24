@@ -1,17 +1,17 @@
 # REPRISE — Outil Spawn DayZ
-État au 24 décembre 2026, 1 h 45. Seul fichier à lire pour reprendre. Ce dépôt est public : aucune information personnelle ici.
+État au 24 décembre 2026, 2 h 00. Seul fichier à lire pour reprendre. Ce dépôt est public : aucune information personnelle ici.
 
 ## But
 Outil Windows, en français et simple, qui répare le spawn (véhicules, armes, objets) d'un serveur DayZ Expansion hébergé sur Pelican. Claude écrit tout ; l'auteur installe, teste et renvoie un export. Nom provisoire, à changer plus tard (l'ancien, Stryx Doctor, est abandonné pour une question de marque).
 
 ## Où on en est
+- Version 0.6.1 : `room.go` calcule la place libre (mapgroupproto et mapgrouppos) et transforme les résultats de la carte en problèmes corrigeables. Constat sur le serveur de l'auteur : véhicules tous apparus, environ 1 000 armes absentes car 5 900 objets visent les seules zones militaires (1 850 places), 193 pièces en « lootdispatch » impossibles à poser. Effet en jeu des corrections pas encore vérifié.
 - Version 0.6.0 : mise à jour automatique depuis la branche `telechargement` de ce dépôt (`update.go`). Le remplacement est testé sous Linux, pas encore sous Windows.
-- 0.5.0 : onglet « Sur la carte ». Lecture vérifiée sur d'anciennes sauvegardes (version 0x25), pas encore sur la version 0x27.
+- 0.5.0 : onglet « Sur la carte ». Lecture vérifiée sur les versions 0x25 et 0x27.
 - Fini : connexion SFTP, analyse, correction, sauvegarde et restauration, export, lecture des mods (PBO), dossier `_ce` par mod, atelier 3D, objets cassés mis de côté.
 
 ## Prochaine action
-Lire le prochain export : `carte.json` d'abord (si `err` ou `head` sont remplis, adapter `check.go` au format), puis `rapport.txt`, `mods.json`, `journal_serveur.txt`.
-Ensuite : vérifier les objets « pas trouvés » mod par mod.
+Lire l'export d'après correction et redémarrage : `carte.json`, les états « plein » et « absent » doivent avoir fortement baissé. Vérifier aussi que la mise à jour automatique a marché sous Windows.
 
 ## Interdits et choix définitifs
 - Ne jamais modifier les fichiers d'origine de DayZ, sauf la déclaration dans `cfgeconomycore.xml` et les positions dans `cfgeventspawns.xml`.

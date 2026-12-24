@@ -230,7 +230,19 @@ func (s *Scanner) readTypes() {
 		}
 		if len(dup) > 0 {
 			s.add(&Issue{Sev: "conseil", Title: fmt.Sprintf("Objets écrits deux fois dans %s (%d)", base, len(dup)), File: f.Path, Line: dupLine, Items: dup,
-				Why: "Quand un objet est présent deux fois dans le même fichier, c'est la dernière version qui compte. L'autre ne sert à rien et peut te tromper.", How: "Garde une seule version de chaque objet."})
+				Why: "Quand un objet est présent deux fois dans le même fichier, c'est la dernière version qui compte. L'autre ne sert à rien et peut te tromper.", How: "Garde une seule version de chaque objet.", FixText: "Garder la dernière version, celle que le serveur utilise.",
+				fix: onDoc(func(d *Doc) ([]edit, error) {
+					last := map[string]*Node{}
+					var ed []edit
+					for _, t := range d.all("type") {
+						k := strings.ToLower(t.Attrs["name"])
+						if o := last[k]; o != nil {
+							ed = append(ed, d.wholeLine(o))
+						}
+						last[k] = t
+					}
+					return ed, nil
+				})})
 		}
 	}
 }
@@ -892,9 +904,20 @@ func (s *Scanner) readLog() {
 	}
 	sort.Strings(lost)
 	if len(lost) > 0 {
-		s.add(&Issue{Sev: "conseil", Title: fmt.Sprintf("Objets inconnus du serveur (%d)", len(lost)), File: p, Items: lost,
+		var mine []string
+		for _, n := range lost {
+			if !strings.HasPrefix(s.types[strings.ToLower(n)].File, "db/") {
+				mine = append(mine, n)
+			}
+		}
+		is := &Issue{Sev: "conseil", Title: fmt.Sprintf("Objets inconnus du serveur (%d)", len(lost)), File: p, Items: lost,
 			Why: "Ces objets sont dans tes fichiers types, mais le serveur dit qu'ils n'existent pas : ils n'apparaîtront jamais. DayZ lui-même en laisse quelques-uns, c'est sans danger." + old,
-			How: "Si tu reconnais les objets d'un mod que tu utilises, vérifie que ce mod se charge bien."})
+			How: "Si tu reconnais les objets d'un mod que tu utilises, vérifie que ce mod se charge bien. Sinon, tu peux les retirer pour alléger le démarrage."}
+		if len(mine) > 0 {
+			is.FixText = fmt.Sprintf("Retirer %s des fichiers de mods. Ceux de DayZ ne sont pas touchés.", num(len(mine), "nom inutile", "noms inutiles"))
+			is.multi = s.removeTypes(mine)
+		}
+		s.add(is)
 	}
 }
 

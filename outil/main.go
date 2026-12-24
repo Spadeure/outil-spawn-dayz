@@ -28,7 +28,7 @@ import (
 	"time"
 )
 
-const version = "0.6.0"
+const version = "0.6.1"
 
 //go:embed ui.html
 var ui []byte
@@ -116,7 +116,11 @@ func (a *App) rescan() error {
 	if a.scan != nil && a.scan.lib != nil {
 		s.lib, s.meshes = a.scan.lib, a.scan.meshes
 	}
+	had := a.check != nil
 	a.scan, a.check = s, nil
+	if had {
+		a.check = s.check()
+	}
 	// le journal a démarré après la dernière modification : le serveur a donc été relancé
 	if a.cfg.Pend && s.rep.Log != "" && !s.rep.LogStale {
 		a.cfg.Pend = false
@@ -358,7 +362,7 @@ func (a *App) restore(id string) (int, error) {
 }
 
 func (a *App) state() map[string]any {
-	return map[string]any{"report": a.scan.rep, "backups": a.backups(), "pend": a.cfg.Pend, "host": a.cfg.Host}
+	return map[string]any{"report": a.scan.rep, "check": a.check, "backups": a.backups(), "pend": a.cfg.Pend, "host": a.cfg.Host}
 }
 
 type req struct {
@@ -394,7 +398,7 @@ func (a *App) handle(op string, q req) (any, error) {
 		if !same {
 			a.cfg.Pend = false
 		}
-		a.cache, a.want = map[string]*File{}, ""
+		a.cache, a.want, a.check = map[string]*File{}, "", nil
 		if q.NewKey {
 			delete(a.cfg.Keys, q.Host)
 		}
@@ -580,6 +584,7 @@ func (a *App) handle(op string, q req) (any, error) {
 	msg := ""
 	switch op {
 	case "verify":
+		a.check = nil
 		if err := a.rescan(); err != nil {
 			return nil, err
 		}
@@ -589,9 +594,22 @@ func (a *App) handle(op string, q req) (any, error) {
 			}
 		}
 		a.check = a.scan.check()
-		st := a.state()
-		st["check"] = a.check
-		return st, nil
+		return a.state(), nil
+	case "supprimer":
+		var is *Issue
+		for _, i := range a.scan.rep.Issues {
+			if i.ID == q.ID && i.Del {
+				is = i
+			}
+		}
+		if is == nil || path.Dir(is.File) != "/" || !reCore.MatchString(path.Base(is.File)) {
+			return nil, errors.New("Ce fichier n'existe plus, relance l'analyse.")
+		}
+		if err := a.fs.Remove(is.File); err != nil {
+			return nil, fmt.Errorf("Le serveur refuse de supprimer ce fichier : %w", err)
+		}
+		a.note("Supprimé : " + is.File)
+		msg = "Fichier de plantage supprimé."
 	case "scan", "restarted":
 		if q.Mission != "" {
 			a.want = q.Mission
@@ -633,7 +651,7 @@ func (a *App) handle(op string, q req) (any, error) {
 		for round := 0; round < 6; round++ {
 			did := 0
 			for _, i := range a.scan.rep.Issues {
-				if i.Auto && i.fix != nil && !tried[i.ID] {
+				if i.Auto && (i.fix != nil || i.multi != nil && i.Ask == nil) && !tried[i.ID] {
 					tried[i.ID] = true
 					a.say("Correction : " + i.Title)
 					if err := a.applyOne(i, 0); err != nil {

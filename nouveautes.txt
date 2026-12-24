@@ -1,4 +1,5 @@
-- Mise à jour depuis l'outil : quand une nouvelle version sort, un bandeau l'annonce avec ce qui a changé. Un clic sur « Mettre à jour » et l'outil se relance.
-- Nouvel onglet « Sur la carte » : pour chaque mod, dossier déclaré, chargé par le serveur, et objets vraiment présents.
-- L'outil ne se fige plus quand on se déconnecte.
-- Nom provisoire : Outil Spawn DayZ. Tes réglages et tes sauvegardes sont conservés.
+- Les soucis trouvés sur la carte arrivent dans « Problèmes » avec un bouton « Corriger », et aussi en haut de l'onglet « Sur la carte ».
+- Nouveau : l'outil voit quand les zones militaires n'ont plus de place, et ouvre d'autres lieux aux armes qui n'en trouvent pas.
+- Nouveau : il corrige les pièces de véhicules qui ne pouvaient jamais être posées au sol, et ajoute des emplacements d'hélicoptères.
+- « Problèmes » sépare ce qui est à corriger de ce qui est sans gravité.
+- Le fichier de plantage du serveur se supprime depuis l'outil, après confirmation.

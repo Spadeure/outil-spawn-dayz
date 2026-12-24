@@ -249,7 +249,7 @@ var profiles = map[string]profile{
 	"accessoire": {"weapons", []string{"Military"}, []string{"Tier3", "Tier4"}, 3, 80, 14400},
 	"nourriture": {"food", []string{"Town", "Village"}, nil, 6, 350, 14400},
 	"vetement":   {"clothes", []string{"Town", "Village"}, nil, 4, 250, 14400},
-	"piece":      {"", []string{"Industrial", "Farm"}, nil, 1, 80, 28800},
+	"piece":      {"tools", []string{"Industrial", "Farm"}, nil, 1, 80, 28800},
 	"objet":      {"tools", []string{"Industrial", "Town"}, nil, 3, 150, 14400},
 }
 
@@ -424,6 +424,7 @@ func (s *Scanner) folderFor(m *Mod) string {
 // buildMod prépare tous les fichiers d'un mod, sans rien écrire.
 func (s *Scanner) buildMod(get getter, m *Mod, ch Choice, only map[string]bool) (map[string][]byte, []string, []string, error) {
 	lim := s.limits()
+	rm := s.room()
 	folder := s.folderFor(m)
 	dir := s.m + "/" + folder
 	var notes []string
@@ -478,6 +479,9 @@ func (s *Scanner) buildMod(get getter, m *Mod, ch Choice, only map[string]bool) 
 						nom = an
 					}
 					zone := len(d.Roots[0].kids("usage")) > 0
+					if c := d.Roots[0].kid("category"); nom > 0 && c != nil && c.Attrs["name"] == "lootdispatch" && !rm.proxy[k] {
+						zone = false // réservé aux épaves de DayZ : cette pièce ne serait jamais posée
+					}
 					if zone || nom == 0 {
 						block = authorBlock(raw, nom, lim)
 						if nom > 0 && !strings.Contains(block, "<usage") {

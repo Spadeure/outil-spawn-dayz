@@ -443,7 +443,8 @@ func (s *Scanner) unwrapped() {
 		}
 		var fresh []string
 		spawns := 0
-		for _, t := range parseDoc(o).all("type") {
+		all := parseDoc(o).all("type")
+		for _, t := range all {
 			n := t.Attrs["name"]
 			if !known[root][strings.ToLower(n)] {
 				known[root][strings.ToLower(n)] = true
@@ -453,7 +454,7 @@ func (s *Scanner) unwrapped() {
 				}
 			}
 		}
-		if len(fresh) == 0 { // vieille copie : tout est déjà déclaré ailleurs
+		if len(fresh)*10 < len(all) { // vieille copie : presque tout est déjà déclaré ailleurs, la déclarer écraserait les bons réglages
 			continue
 		}
 		rel := strings.TrimPrefix(f.Path, s.m+"/")
