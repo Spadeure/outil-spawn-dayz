@@ -1,7 +1,7 @@
 {
- "version": "0.10.0",
- "nouveautes": "Pour chaque objet en rouge, l'outil fait maintenant son enquête dans tes mods et donne la vraie raison : mod manquant, nom changé, couleur qui n'existe pas, mod plus à jour, objet retiré par l'auteur.\nQuand il trouve le bon nom, il peut le remplacer.",
- "fichier": "OutilSpawnDayZ-0.10.0.exe",
- "sha256": "790d5e19ba18abb550eb69ea5722bf1cf7aacfcd848ee23ec53ffdf16c5f9377",
- "taille": 10416640
+ "version": "0.11.0",
+ "nouveautes": "Moins de copies, plus de variété : l'outil limite les objets présents en trop d'exemplaires dans les zones pleines.\nVéhicules : une ou deux couleurs par modèle, pour laisser la place aux modèles qui n'apparaissent pas.",
+ "fichier": "OutilSpawnDayZ-0.11.0.exe",
+ "sha256": "f91d4194f2cb994804f35887c25b790d38cf9889932bd6f468169859a19690fa",
+ "taille": 10454528
 }
