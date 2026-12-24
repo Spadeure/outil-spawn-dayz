@@ -57,7 +57,8 @@ func newer(a, b string) bool { // a plus récente que b
 }
 
 func lastRelease() (*release, error) {
-	q, _ := http.NewRequest("GET", updDL+"version.json", nil)
+	q, _ := http.NewRequest("GET", fmt.Sprintf("%sversion.json?t=%d", updDL, time.Now().Unix()), nil) // GitHub garde sinon une copie de 5 minutes
+	q.Header.Set("Cache-Control", "no-cache")
 	q.Header.Set("User-Agent", "LunarkadeLoot/"+version)
 	r, err := (&http.Client{Timeout: 12 * time.Second}).Do(q)
 	if err != nil {
