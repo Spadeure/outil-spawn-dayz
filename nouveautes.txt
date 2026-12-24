@@ -1,3 +1,1 @@
-Les mêmes objets ne reviennent plus à chaque analyse : l'outil se souvient de ce que ton serveur refuse et ne propose plus de le rajouter.
-Ménage automatique : après chaque correction, l'outil retire de ses fichiers les doublons, les anciens réglages et les objets refusés.
-« Trop de couleurs » n'ajoute plus de véhicules à chaque passage.
+Correction du message rouge « Cannot read properties of null » qui apparaissait quand il n'y avait plus aucun problème.

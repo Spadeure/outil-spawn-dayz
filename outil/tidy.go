@@ -204,7 +204,7 @@ const tidyTitle = "Ménage : lignes en trop écrites par l'outil"
 // tidyIssue ajoute le ménage à la liste des problèmes, s'il y a quelque chose à ranger.
 func (a *App) tidyIssue() {
 	s := a.scan
-	var keep []*Issue
+	keep := []*Issue{}
 	for _, i := range s.rep.Issues {
 		if !strings.HasPrefix(i.Title, tidyTitle) {
 			keep = append(keep, i)

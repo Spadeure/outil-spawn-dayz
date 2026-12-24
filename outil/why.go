@@ -348,7 +348,7 @@ func (s *Scanner) explain() {
 		}
 		s.why[k] = c
 	}
-	var keep []*Issue
+	keep := []*Issue{}
 	var gen *Issue
 	for _, i := range s.rep.Issues {
 		if i.unk == nil {
