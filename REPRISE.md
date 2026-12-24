@@ -1,10 +1,11 @@
 # REPRISE — Lunarkade Loot
-État au 24 décembre 2026, 4 h. Seul fichier à lire pour reprendre. Ce dépôt est public : aucune information personnelle ici.
+État au 24 décembre 2026, 4 h 30. Seul fichier à lire pour reprendre. Ce dépôt est public : aucune information personnelle ici.
 
 ## But
 Outil Windows, en français et simple, qui répare le spawn (véhicules, armes, objets) d'un serveur DayZ Expansion hébergé sur Pelican. Claude écrit tout ; l'auteur installe, teste et renvoie un export. Nom définitif : Lunarkade Loot (anciens noms : Stryx Doctor, puis Outil Spawn DayZ). « DayZ » seulement dans les descriptions.
 
 ## Où on en est
+- Version 0.10.0 : `why.go` explique chaque nom refusé par le serveur (causes : scope, parent, renomme, variante, deplace, retire, modabsent, origine). Règle : les chiffres d'un nom doivent être identiques pour proposer un remplacement (2107 n'est pas 2109). `moved` liste les objets déplacés par leur auteur, avec source vérifiée. Essai : `SRV=/tmp/srv MODS=<mods.json> go test -run Why -v .`
 - Version 0.9.1 : onglet « Sur la carte », raison et bouton « Corriger » sous chaque véhicule manquant (`why` dans `ui.html`).
 - Version 0.9.0 : « Corriger » trouve et place seul les emplacements de tous les véhicules (`spotIssue` et `placeSpots` dans `room.go`). `obst.go` lit la vraie taille des modèles (en-tête p3d, boîte symétrique, la position du .wrp est son centre) et les objets ajoutés (`.map`, `.json`, `.c` de la mission, bases vues dans la sauvegarde). Orientation prouvée par `TestWalls`, points contrôlés par `tests/verif.py`. Pas encore vérifié en jeu.
 - Version 0.8.0 : `terrain.go` lit la carte (.wrp : altitude, arbres, bâtiments, routes), `spots.go` trouve des emplacements plats et dégagés et dessine la carte (onglet « Emplacements »). Le terrain est lu une fois sur le serveur (235 Mo) puis gardé sur le PC. L'auteur refuse qu'on réutilise les sites d'hélicoptères écrasés. Pas encore vérifié en jeu.

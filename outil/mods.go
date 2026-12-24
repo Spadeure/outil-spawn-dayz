@@ -216,6 +216,7 @@ func (s *Scanner) loadLib(cacheFile string) error {
 	l.index()
 	s.lib = l
 	s.readAuthor()
+	s.explain()
 	return nil
 }
 

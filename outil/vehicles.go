@@ -758,6 +758,9 @@ func (s *Scanner) readLog() {
 			s.logRaw = append(s.logRaw, l)
 		}
 		if m := reIgn.FindStringSubmatch(l); m != nil {
+			if strings.Contains(l, "Scope is not public") {
+				s.noScope[strings.ToLower(m[1])] = true
+			}
 			unknown[strings.ToLower(m[1])] = true
 			continue
 		}
@@ -840,7 +843,7 @@ func (s *Scanner) readLog() {
 					file = c.file
 				}
 			}
-			is := &Issue{Sev: sev, Title: v.Label + " : modèle inconnu du serveur", File: file, Items: v.Unknown, Vehicle: true,
+			is := &Issue{Sev: sev, Title: v.Label + " : modèle inconnu du serveur", File: file, Items: v.Unknown, unk: v.Unknown, Vehicle: true,
 				Why: "Au démarrage, le serveur a écrit que ces modèles n'existent pas. Soit le mod qui les contient n'est pas chargé, soit il a été mis à jour et le nom a changé, soit c'est une faute de frappe." + old,
 				How: "Vérifie d'abord que le mod est bien dans ta liste de mods et qu'il se charge."}
 			if ok > 0 {
@@ -898,7 +901,7 @@ func (s *Scanner) readLog() {
 				mine = append(mine, n)
 			}
 		}
-		is := &Issue{Sev: "conseil", Title: fmt.Sprintf("Objets inconnus du serveur (%d)", len(lost)), File: p, Items: lost,
+		is := &Issue{Sev: "conseil", Title: fmt.Sprintf("Objets inconnus du serveur (%d)", len(lost)), File: p, Items: lost, unk: lost,
 			Why: "Ces objets sont dans tes fichiers types, mais le serveur dit qu'ils n'existent pas : ils n'apparaîtront jamais. DayZ lui-même en laisse quelques-uns, c'est sans danger." + old,
 			How: "Si tu reconnais les objets d'un mod que tu utilises, vérifie que ce mod se charge bien. Sinon, tu peux les retirer pour alléger le démarrage."}
 		if len(mine) > 0 {
@@ -932,7 +935,10 @@ func (s *Scanner) Items(q, filter string) ([]*Item, int) {
 		c := *it
 		switch v := veh[k]; {
 		case it.Verdict == "ko":
-			c.Text = "Inconnu du serveur : mod absent ou nom changé"
+			c.Text = "Refusé par le serveur"
+			if w := s.why[k]; w != nil {
+				c.Text, c.Why, c.Link, c.LinkT = w.Short, w.Long, w.Link, w.LinkT
+			}
 		case v != nil:
 			c.Verdict = v.Verdict
 			c.Text = "Véhicule : voir l'onglet Véhicules (" + v.Label + ")"

@@ -1,2 +1,2 @@
-Onglet « Sur la carte » : chaque véhicule manquant explique pourquoi, avec le bouton « Corriger » juste en dessous.
-Les groupes de véhicules ont des noms plus clairs, par exemple « Hélicoptères (mod Expansion Licensed) ».
+Pour chaque objet en rouge, l'outil fait maintenant son enquête dans tes mods et donne la vraie raison : mod manquant, nom changé, couleur qui n'existe pas, mod plus à jour, objet retiré par l'auteur.
+Quand il trouve le bon nom, il peut le remplacer.

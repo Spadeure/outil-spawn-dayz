@@ -28,7 +28,7 @@ import (
 	"time"
 )
 
-const version = "0.9.1"
+const version = "0.10.0"
 
 //go:embed ui.html
 var ui []byte
@@ -121,6 +121,7 @@ func (a *App) rescan() error {
 		a.shared = &Shared{dir: a.dir}
 	}
 	s.shared = a.shared
+	s.explain()
 	had := a.check != nil
 	a.scan, a.check = s, nil
 	if had {
@@ -490,7 +491,7 @@ func (a *App) handle(op string, q req) (any, error) {
 					out = append(out, i)
 				}
 			}
-			return map[string]any{"mods": out, "bad": l.Bad}, nil
+			return map[string]any{"mods": out, "bad": l.Bad, "report": a.scan.rep}, nil
 		case "seen":
 			var ids []string
 			for _, m := range l.Mods {

@@ -58,6 +58,7 @@ type CheckItem struct {
 	Event   string   `json:"event,omitempty"`
 	State   string   `json:"state"` // present, absent, refuse, off
 	Pos     [][2]int `json:"pos,omitempty"`
+	Why     string   `json:"why,omitempty"`
 }
 
 type CheckLoad struct {
@@ -406,6 +407,9 @@ func (s *Scanner) check() *Check {
 			it.State = "present"
 		case s.unknown[k]:
 			it.State = "refuse"
+			if x := s.why[k]; x != nil {
+				it.Why = x.Short
+			}
 		case t.Nominal <= 0 || t.crafted || t.deloot:
 			it.State = "off"
 		default:

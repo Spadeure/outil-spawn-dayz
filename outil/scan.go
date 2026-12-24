@@ -31,25 +31,28 @@ type File struct {
 }
 
 type Issue struct {
-	ID      string   `json:"id"`
-	Sev     string   `json:"sev"` // erreur, attention, conseil
-	Title   string   `json:"title"`
-	File    string   `json:"file"`
-	Line    int      `json:"line"`
-	Excerpt string   `json:"excerpt"`
-	Why     string   `json:"why"`
-	How     string   `json:"how"`
-	FixText string   `json:"fixText"` // ce que fera le bouton
-	Auto    bool     `json:"auto"`    // inclus dans « Tout corriger »
-	Items   []string `json:"items"`
-	Spots   []string `json:"spots,omitempty"` // événements qui recevront des emplacements
-	Edit    bool     `json:"edit"`            // proposer l'éditeur
-	Vehicle bool     `json:"vehicle"`
-	Map     bool     `json:"map"` // trouvé en lisant la carte
-	Del     bool     `json:"del"` // le bouton supprime ce fichier
-	Ask     *Ask     `json:"ask"`
-	fix     func([]byte) ([]byte, error)
-	multi   func(getter, int) (map[string][]byte, []string, error) // correction sur plusieurs fichiers
+	ID       string   `json:"id"`
+	Sev      string   `json:"sev"` // erreur, attention, conseil
+	Title    string   `json:"title"`
+	File     string   `json:"file"`
+	Line     int      `json:"line"`
+	Excerpt  string   `json:"excerpt"`
+	Why      string   `json:"why"`
+	How      string   `json:"how"`
+	FixText  string   `json:"fixText"` // ce que fera le bouton
+	Auto     bool     `json:"auto"`    // inclus dans « Tout corriger »
+	Items    []string `json:"items"`
+	Spots    []string `json:"spots,omitempty"` // événements qui recevront des emplacements
+	Link     string   `json:"link,omitempty"`
+	LinkText string   `json:"linkText,omitempty"`
+	unk      []string // noms refusés par le serveur, à expliquer
+	Edit     bool     `json:"edit"` // proposer l'éditeur
+	Vehicle  bool     `json:"vehicle"`
+	Map      bool     `json:"map"` // trouvé en lisant la carte
+	Del      bool     `json:"del"` // le bouton supprime ce fichier
+	Ask      *Ask     `json:"ask"`
+	fix      func([]byte) ([]byte, error)
+	multi    func(getter, int) (map[string][]byte, []string, error) // correction sur plusieurs fichiers
 }
 
 type Vehicle struct {
@@ -74,6 +77,9 @@ type Item struct {
 	File    string   `json:"file"`
 	Verdict string   `json:"verdict"`
 	Text    string   `json:"text"`
+	Why     string   `json:"why,omitempty"`
+	Link    string   `json:"link,omitempty"`
+	LinkT   string   `json:"linkText,omitempty"`
 	crafted bool
 	deloot  bool
 }
@@ -131,6 +137,8 @@ type Shared struct {
 
 type Scanner struct {
 	av       *avoid
+	noScope  map[string]bool
+	why      map[string]*Cause
 	fs       FS
 	cache    map[string]*File
 	files    map[string]*File
@@ -259,7 +267,7 @@ var reAmp = regexp.MustCompile(`&([a-zA-Z]+;|#[0-9]+;|#x[0-9a-fA-F]+;)?`)
 
 func Scan(fs FS, cache map[string]*File, mission string, say func(string)) (*Scanner, error) {
 	s := &Scanner{fs: fs, cache: cache, files: map[string]*File{}, dirs: map[string][]Info{}, say: say,
-		rep: &Report{Time: time.Now().Unix(), Issues: []*Issue{}, Vehicles: []*Vehicle{}}, types: map[string]*Item{}, events: map[string]*event{}, undecl: map[string][]string{}, unknown: map[string]bool{}}
+		rep: &Report{Time: time.Now().Unix(), Issues: []*Issue{}, Vehicles: []*Vehicle{}}, types: map[string]*Item{}, events: map[string]*event{}, undecl: map[string][]string{}, unknown: map[string]bool{}, noScope: map[string]bool{}}
 	say("Recherche de la mission")
 	if err := s.findMission(mission); err != nil {
 		return nil, err
