@@ -1,2 +1,2 @@
-La recherche de mise à jour voit maintenant les nouvelles versions tout de suite.
-Page « Mods » : les couleurs de véhicules laissées de côté exprès ne sont plus proposées comme manquantes.
+Nouvel onglet « Déclarations » : il montre chaque dossier et chaque fichier déclarés dans cfgeconomycore.xml, et ceux qui manquent.
+Après chaque correction, l'outil relit cfgeconomycore.xml sur ton serveur et te confirme que ses fichiers y sont bien.

@@ -28,7 +28,7 @@ import (
 	"time"
 )
 
-const version = "0.11.3"
+const version = "0.12.0"
 
 //go:embed ui.html
 var ui []byte
@@ -370,7 +370,7 @@ func (a *App) restore(id string) (int, error) {
 }
 
 func (a *App) state() map[string]any {
-	return map[string]any{"report": a.scan.rep, "check": a.check, "own": a.scan.ownDir(), "backups": a.backups(), "pend": a.cfg.Pend, "host": a.cfg.Host}
+	return map[string]any{"report": a.scan.rep, "check": a.check, "own": a.scan.ownDir(), "decl": a.decls(), "backups": a.backups(), "pend": a.cfg.Pend, "host": a.cfg.Host}
 }
 
 type req struct {
@@ -580,6 +580,9 @@ func (a *App) handle(op string, q req) (any, error) {
 			st["msg"] = "C'est fait : " + strings.ReplaceAll(strings.Join(notes, ", "), " à déclarer", " déclaré(s)") + ". Redémarre ton serveur DayZ pour que ça compte."
 			if len(notes) == 0 {
 				st["msg"] = "Réglage enregistré. Redémarre ton serveur DayZ pour que ça compte."
+			}
+			if t, _ := a.proof(); t != "" {
+				st["msg"] = st["msg"].(string) + " " + t
 			}
 			return st, nil
 		}
@@ -842,6 +845,11 @@ func (a *App) handle(op string, q req) (any, error) {
 		}
 	}
 	st := a.state()
+	if op == "fix" || op == "fixall" || op == "restore" {
+		if t, _ := a.proof(); t != "" {
+			msg += " " + t
+		}
+	}
 	st["msg"] = msg
 	return st, nil
 }

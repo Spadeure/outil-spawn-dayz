@@ -479,6 +479,14 @@ func (s *Scanner) check() *Check {
 
 // oldCopy : presque tout le contenu de ce dossier non déclaré l'est déjà ailleurs.
 func (s *Scanner) oldCopy(d string) bool {
+	if d == s.ownDir() {
+		return false
+	}
+	for _, x := range s.list(s.m + "/" + d) { // un dossier où l'outil a écrit n'est jamais une vieille copie
+		if n := strings.ToLower(x.Name); strings.HasPrefix(n, ownPrefix) || strings.HasPrefix(n, oldPrefix) {
+			return false
+		}
+	}
 	n, in := 0, 0
 	for p, f := range s.files {
 		if f == nil || path.Dir(p) != s.m+"/"+d {
