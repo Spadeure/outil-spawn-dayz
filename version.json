@@ -1,7 +1,7 @@
 {
- "version": "0.11.1",
- "nouveautes": "Page « Mods » : les couleurs de véhicules laissées de côté exprès ne sont plus proposées comme manquantes.\nUn nouveau modèle peut maintenant s'ajouter à un groupe de véhicules qui existe déjà.",
- "fichier": "OutilSpawnDayZ-0.11.1.exe",
- "sha256": "4c1c345496594fd1617e2f3c8fee8d205a1b6174f74ece22b4a560991d457823",
- "taille": 10464256
+ "version": "0.11.2",
+ "nouveautes": "La recherche de mise à jour voit maintenant les nouvelles versions tout de suite.\nPage « Mods » : les couleurs de véhicules laissées de côté exprès ne sont plus proposées comme manquantes.",
+ "fichier": "OutilSpawnDayZ-0.11.2.exe",
+ "sha256": "eff20468905e6d4e82c6a6be76006e3ca3a87201b40e5c63ec7648a63aafaec6",
+ "taille": 10464768
 }
