@@ -1,7 +1,7 @@
 {
- "version": "0.11.3",
- "nouveautes": "La recherche de mise à jour voit maintenant les nouvelles versions tout de suite.\nPage « Mods » : les couleurs de véhicules laissées de côté exprès ne sont plus proposées comme manquantes.",
- "fichier": "OutilSpawnDayZ-0.11.3.exe",
- "sha256": "94ddecb3dce2abb9bbeca9f2b60be014435fc87a08a89106d3ab2e7978538391",
- "taille": 10465792
+ "version": "0.12.0",
+ "nouveautes": "Nouvel onglet « Déclarations » : il montre chaque dossier et chaque fichier déclarés dans cfgeconomycore.xml, et ceux qui manquent.\nAprès chaque correction, l'outil relit cfgeconomycore.xml sur ton serveur et te confirme que ses fichiers y sont bien.",
+ "fichier": "OutilSpawnDayZ-0.12.0.exe",
+ "sha256": "370417402a289f88e629619cb234d7851b442caf18c729c596ed87fe6d58d8a4",
+ "taille": 10483712
 }
