@@ -1,7 +1,7 @@
 {
- "version": "0.9.1",
- "nouveautes": "Onglet « Sur la carte » : chaque véhicule manquant explique pourquoi, avec le bouton « Corriger » juste en dessous.\nLes groupes de véhicules ont des noms plus clairs, par exemple « Hélicoptères (mod Expansion Licensed) ».",
- "fichier": "OutilSpawnDayZ-0.9.1.exe",
- "sha256": "3c63a5706613dd9507490a58c16ba78c1c4a39e484af8575f7410d8b34b7223a",
- "taille": 10361344
+ "version": "0.10.0",
+ "nouveautes": "Pour chaque objet en rouge, l'outil fait maintenant son enquête dans tes mods et donne la vraie raison : mod manquant, nom changé, couleur qui n'existe pas, mod plus à jour, objet retiré par l'auteur.\nQuand il trouve le bon nom, il peut le remplacer.",
+ "fichier": "OutilSpawnDayZ-0.10.0.exe",
+ "sha256": "790d5e19ba18abb550eb69ea5722bf1cf7aacfcd848ee23ec53ffdf16c5f9377",
+ "taille": 10416640
 }
