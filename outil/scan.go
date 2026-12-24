@@ -132,6 +132,7 @@ type Shared struct {
 	terr     *Terrain
 	terrName string
 	terrImg  string
+	bal      Balance
 	bases    []pt // constructions des joueurs, vues dans la sauvegarde
 }
 

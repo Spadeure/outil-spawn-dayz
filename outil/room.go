@@ -361,6 +361,8 @@ func (s *Scanner) mapIssues(c *Check) {
 				return ed
 			})})
 	}
+	s.lootIssue(c, add)
+	s.varietyIssue(c, add)
 	s.spotIssue(c, add)
 	for _, g := range c.Groups {
 		if g.Refused > 5 && g.Refused == len(g.Items) && len(g.Vehicles) == 0 && g.Folder != "db" {

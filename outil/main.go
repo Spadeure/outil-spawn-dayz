@@ -28,7 +28,7 @@ import (
 	"time"
 )
 
-const version = "0.10.0"
+const version = "0.11.0"
 
 //go:embed ui.html
 var ui []byte
@@ -40,6 +40,7 @@ type Config struct {
 	Keys map[string]string   `json:"keys"`
 	Pend bool                `json:"pend"`
 	Seen map[string][]string `json:"seen"` // mods déjà connus, par serveur
+	Bal  map[string]Balance  `json:"bal"`  // équilibrage choisi, par serveur
 	Made map[string][]string `json:"made"` // fichiers créés par l'outil, par serveur
 }
 
@@ -120,6 +121,7 @@ func (a *App) rescan() error {
 	if a.shared == nil {
 		a.shared = &Shared{dir: a.dir}
 	}
+	a.shared.bal = a.cfg.Bal[filepath.Base(a.backupDir())]
 	s.shared = a.shared
 	s.explain()
 	had := a.check != nil
@@ -676,6 +678,13 @@ func (a *App) handle(op string, q req) (any, error) {
 		a.say("Correction")
 		if err := a.applyOne(is, q.N); err != nil {
 			return nil, fmt.Errorf("Correction impossible : %w", err)
+		}
+		if k := filepath.Base(a.backupDir()); a.shared != nil && a.cfg.Bal[k] != a.shared.bal {
+			if a.cfg.Bal == nil {
+				a.cfg.Bal = map[string]Balance{}
+			}
+			a.cfg.Bal[k] = a.shared.bal
+			a.saveCfg()
 		}
 		if err := a.rescan(); err != nil {
 			return nil, err

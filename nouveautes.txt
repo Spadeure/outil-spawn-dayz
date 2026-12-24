@@ -1,2 +1,2 @@
-Pour chaque objet en rouge, l'outil fait maintenant son enquête dans tes mods et donne la vraie raison : mod manquant, nom changé, couleur qui n'existe pas, mod plus à jour, objet retiré par l'auteur.
-Quand il trouve le bon nom, il peut le remplacer.
+Moins de copies, plus de variété : l'outil limite les objets présents en trop d'exemplaires dans les zones pleines.
+Véhicules : une ou deux couleurs par modèle, pour laisser la place aux modèles qui n'apparaissent pas.
