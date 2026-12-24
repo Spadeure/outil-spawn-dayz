@@ -1,7 +1,7 @@
 {
- "version": "0.11.0",
- "nouveautes": "Moins de copies, plus de variété : l'outil limite les objets présents en trop d'exemplaires dans les zones pleines.\nVéhicules : une ou deux couleurs par modèle, pour laisser la place aux modèles qui n'apparaissent pas.",
- "fichier": "OutilSpawnDayZ-0.11.0.exe",
- "sha256": "f91d4194f2cb994804f35887c25b790d38cf9889932bd6f468169859a19690fa",
- "taille": 10454528
+ "version": "0.11.1",
+ "nouveautes": "Page « Mods » : les couleurs de véhicules laissées de côté exprès ne sont plus proposées comme manquantes.\nUn nouveau modèle peut maintenant s'ajouter à un groupe de véhicules qui existe déjà.",
+ "fichier": "OutilSpawnDayZ-0.11.1.exe",
+ "sha256": "4c1c345496594fd1617e2f3c8fee8d205a1b6174f74ece22b4a560991d457823",
+ "taille": 10464256
 }
