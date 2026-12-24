@@ -1,6 +1,7 @@
 package main
 
-// Mise à jour depuis GitHub : on lit la dernière version publiée, on vérifie
+// Mise à jour depuis GitHub : on lit version.json dans la branche
+// « telechargement » du dépôt, on vérifie
 // l'empreinte du fichier, puis l'outil se remplace et se relance.
 
 import (
@@ -14,6 +15,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"regexp"
 	"runtime"
 	"strings"
 	"time"
@@ -21,11 +23,10 @@ import (
 
 // modifiables à la compilation, pour les essais
 var (
-	updAPI = "https://api.github.com/repos/Spadeure/outil-spawn-dayz/releases/latest"
-	updDL  = "https://github.com/Spadeure/outil-spawn-dayz/releases/download/"
+	updDL = "https://raw.githubusercontent.com/Spadeure/outil-spawn-dayz/telechargement/"
 )
 
-const updFile = "OutilSpawnDayZ.exe"
+var reUpdFile = regexp.MustCompile(`^OutilSpawnDayZ-[0-9.]+\.exe$`)
 
 type release struct {
 	Version string `json:"version"`
@@ -54,8 +55,7 @@ func newer(a, b string) bool { // a plus récente que b
 }
 
 func lastRelease() (*release, error) {
-	q, _ := http.NewRequest("GET", updAPI, nil)
-	q.Header.Set("Accept", "application/vnd.github+json")
+	q, _ := http.NewRequest("GET", updDL+"version.json", nil)
 	q.Header.Set("User-Agent", "OutilSpawnDayZ/"+version)
 	r, err := (&http.Client{Timeout: 12 * time.Second}).Do(q)
 	if err != nil {
@@ -66,23 +66,18 @@ func lastRelease() (*release, error) {
 		return nil, fmt.Errorf("GitHub ne donne pas la dernière version (réponse %d). Réessaie plus tard.", r.StatusCode)
 	}
 	var j struct {
-		Tag    string `json:"tag_name"`
-		Body   string `json:"body"`
-		Assets []struct {
-			Name   string `json:"name"`
-			URL    string `json:"browser_download_url"`
-			Digest string `json:"digest"`
-			Size   int64  `json:"size"`
-		} `json:"assets"`
+		Version string `json:"version"`
+		Notes   string `json:"nouveautes"`
+		File    string `json:"fichier"`
+		Sum     string `json:"sha256"`
+		Size    int64  `json:"taille"`
 	}
-	if err := json.NewDecoder(io.LimitReader(r.Body, 4<<20)).Decode(&j); err != nil {
+	if err := json.NewDecoder(io.LimitReader(r.Body, 1<<20)).Decode(&j); err != nil {
 		return nil, errors.New("La réponse de GitHub est illisible. Réessaie plus tard.")
 	}
-	o := &release{Version: strings.TrimPrefix(j.Tag, "v"), Notes: strings.TrimSpace(j.Body)}
-	for _, a := range j.Assets {
-		if a.Name == updFile && strings.HasPrefix(a.URL, updDL) && strings.HasPrefix(a.Digest, "sha256:") {
-			o.url, o.sum, o.size = a.URL, strings.TrimPrefix(a.Digest, "sha256:"), a.Size
-		}
+	o := &release{Version: j.Version, Notes: strings.TrimSpace(j.Notes), sum: j.Sum, size: j.Size}
+	if reUpdFile.MatchString(j.File) && len(j.Sum) == 64 {
+		o.url = updDL + j.File
 	}
 	o.Newer = o.url != "" && newer(o.Version, version)
 	return o, nil

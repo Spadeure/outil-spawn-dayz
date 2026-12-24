@@ -8,7 +8,7 @@ Outil Windows gratuit et en français qui vérifie pourquoi les véhicules, arme
 - Compte ce qui est vraiment posé sur la carte
 - Montre les objets en 3D
 
-**Télécharger :** ouvre [la dernière version](../../releases/latest) et prends `OutilSpawnDayZ.exe`. Ensuite, l'outil se met à jour tout seul.
+**Télécharger :** ouvre [la page de téléchargement](../../tree/telechargement) et clique sur le lien. Ensuite, l'outil annonce lui-même les nouvelles versions.
 
 Ton mot de passe n'est jamais enregistré.
 

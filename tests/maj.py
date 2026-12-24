@@ -5,8 +5,8 @@ W='/tmp/up/www';A='/tmp/up/app/outil'
 class Q(http.server.SimpleHTTPRequestHandler):
   def log_message(s,*a):pass
 srv=http.server.ThreadingHTTPServer(('127.0.0.1',8099),functools.partial(Q,directory=W));threading.Thread(target=srv.serve_forever,daemon=True).start()
-b=open(W+'/OutilSpawnDayZ.exe','rb').read()
-def pub(d):json.dump({'tag_name':'v0.6.0','body':"- Premier changement\n- Deuxième changement",'assets':[{'name':'OutilSpawnDayZ.exe','browser_download_url':'http://127.0.0.1:8099/OutilSpawnDayZ.exe','digest':'sha256:'+d,'size':len(b)}]},open(W+'/latest.json','w'))
+b=open(W+'/OutilSpawnDayZ-0.6.0.exe','rb').read()
+def pub(d):json.dump({'version':'0.6.0','nouveautes':"- Premier changement\n- Deuxième changement",'fichier':'OutilSpawnDayZ-0.6.0.exe','sha256':d,'taille':len(b)},open(W+'/version.json','w'))
 e={**os.environ,'STRYX_DIR':'/tmp/up/cfg','no_proxy':'127.0.0.1','NO_PROXY':'127.0.0.1'}
 out=open('/tmp/up/out','w+');h=lambda:hashlib.sha256(open(A,'rb').read()).hexdigest();h0=h()
 pub('0'*64);p=subprocess.Popen([A],stdout=out,env=e);time.sleep(1);u=open('/tmp/up/out').read().split()[0]
@@ -16,4 +16,4 @@ with P() as pw:
   pub(hashlib.sha256(b).hexdigest());g.click('#mb1');g.wait_for_timeout(700);print('page :',g.inner_text('body')[:60]);time.sleep(5)
   l=open('/tmp/up/out').read().split();print('ancien fini :',p.poll(),'| remplacé :',h()==hashlib.sha256(b).hexdigest(),'| reste :',os.listdir('/tmp/up/app'),'| urls',len(l))
   g=br.new_page(viewport={'width':1180,'height':900});g.goto(l[-1]);g.wait_for_timeout(800);print('bandeau après :',g.is_visible('#maj'),g.evaluate("document.getElementById('vm').textContent"),er);br.close()
-subprocess.run(['pkill','-f','/tmp/up/app/outil'])
+subprocess.run(['pkill','-x','outil'])

@@ -1,0 +1,4 @@
+- Mise à jour depuis l'outil : quand une nouvelle version sort, un bandeau l'annonce avec ce qui a changé. Un clic sur « Mettre à jour » et l'outil se relance.
+- Nouvel onglet « Sur la carte » : pour chaque mod, dossier déclaré, chargé par le serveur, et objets vraiment présents.
+- L'outil ne se fige plus quand on se déconnecte.
+- Nom provisoire : Outil Spawn DayZ. Tes réglages et tes sauvegardes sont conservés.
