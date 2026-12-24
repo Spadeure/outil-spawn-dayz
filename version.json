@@ -1,0 +1,7 @@
+{
+ "version": "0.6.0",
+ "nouveautes": "- Mise à jour depuis l'outil : quand une nouvelle version sort, un bandeau l'annonce avec ce qui a changé. Un clic sur « Mettre à jour » et l'outil se relance.\n- Nouvel onglet « Sur la carte » : pour chaque mod, dossier déclaré, chargé par le serveur, et objets vraiment présents.\n- L'outil ne se fige plus quand on se déconnecte.\n- Nom provisoire : Outil Spawn DayZ. Tes réglages et tes sauvegardes sont conservés.",
+ "fichier": "OutilSpawnDayZ-0.6.0.exe",
+ "sha256": "43a2430bad4482f188e91371b881443b74d1b20c5e5090c3a29ddebc027bf4de",
+ "taille": 9944064
+}
